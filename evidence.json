@@ -1,0 +1,63 @@
+{
+  "date": "2026-12-17",
+  "source": {
+    "standard": {
+      "version": "1.5",
+      "public_manifest_sha256": "4428935ed22a925a95a64fcf5e88c99780d46bcedccb48b19d27d6de7f8cdbb5",
+      "development_manifest_sha256": "2da741e2992121a2975abde1bd148718dfad3ef2de4ae6ed35220a1601bf5ab7"
+    },
+    "full": {
+      "version": "3.5",
+      "public_manifest_sha256": "2b9d166c901b41374c8022400d9924849035a2255f8345b67cf54b298666c0ba",
+      "development_manifest_sha256": "3f9a90e1d37160fafd55cc51a461b49321723316169f4dfcecbc9ed6339871e3"
+    }
+  },
+  "tests": {
+    "standard": 48,
+    "full": 103
+  },
+  "stock": {
+    "global": {
+      "package_sha256": "9f31654d28d79da8b926181a54b1be99b00bca594530e12d8e2a42364bc5bed8",
+      "parser_cases": 9,
+      "checksum_cases": 2,
+      "screen_entry": "0x72cf4",
+      "framebuffer_sha256": "0dccdf81897dce200788fe75d18f7d762dc56dbd0533a032381bfce09313b10a"
+    },
+    "japan": {
+      "package_sha256": "cbd87f969cdf70ce70698ca91bca5bb325648af31512463e7bf5f1d349c78394",
+      "parser_cases": 9,
+      "checksum_cases": 2,
+      "screen_entry": "0x72b84",
+      "framebuffer_sha256": "0dccdf81897dce200788fe75d18f7d762dc56dbd0533a032381bfce09313b10a"
+    },
+    "e2500": {
+      "package_sha256": "39c5f61280646bcbc849d4cf95367fc6106634ee6b0446f933b04a75b2a9922a",
+      "parser_cases": 9,
+      "checksum_cases": 2,
+      "screen_entry": "0xa127c",
+      "framebuffer_sha256": "ca46779ad390776909a847a24c83f4467c492c985e4ec48b8abfe6cb3e6ea087"
+    },
+    "e4500": {
+      "package_sha256": "5313fba55cd75993773c1f053b3780b014ea3334c1bb2ce809617e1b658a3a12",
+      "parser_cases": 9,
+      "checksum_cases": 2,
+      "screen_entry": "0xe38d4",
+      "framebuffer_sha256": "144564204bd03d181668ffba14ddd0086ecc44cb4204a792ae21d6c0f79249e1"
+    }
+  },
+  "previews": {
+    "assets/c2.png": "9e73a618e102a0a6b0442c28492951bd5bbe6b4676f2c1a228d855c84e8a4293",
+    "assets/e2500.png": "a0c1c5c78a6b4fea89f3d43b1ba0aebc56ce0aaded510b84a9e5c1544bbc26b3",
+    "assets/e4500.png": "c0efaeada3d328bae089e44ce3f0852061c81aca027c0f5493a18fab2bbb1a55",
+    "assets/scripts.png": "81d79c0465be833c8581f755704fd40125c0046131c8b532aa9b4b969b596329",
+    "assets/features.png": "9def117a5f6196278adc0a5299d1b7be35a4df1ec7670ba5b2f4e410cb22e8b3",
+    "assets/scripts-scrolled.png": "b72478b637b7ffee4ae80eec7ca811101b3805ed2a536162ceb01d3d4db87f89"
+  },
+  "exspark_custom": {
+    "firmware": "1.4.2",
+    "core": "0.2.2",
+    "firmware_sha256": "0420b910b34e5e4fd807c2eac7ac5f73d958cca29e203fea34c3a656a6056070",
+    "core_sha256": "796618c3092f5d23f864e5d5463fcd096a4b873fd9b9dc150ee70b1a846e4a2d"
+  }
+}

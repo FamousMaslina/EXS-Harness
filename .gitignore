@@ -1,0 +1,15 @@
+/.venv/
+/tmp/
+/fw/
+/tools/
+/samples/
+/coolpix_4500_research/
+/raw_documentation/
+/c2-exspark-loader/
+/PICT0001.JPG
+*.img
+*.rom
+*.bin
+*.BIN
+__pycache__/
+*.pyc

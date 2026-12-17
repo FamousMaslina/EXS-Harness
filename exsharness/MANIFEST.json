@@ -1,0 +1,32 @@
+{
+  "name": "EXS-Harness",
+  "version": "1.5",
+  "date": "2026-12-17",
+  "distribution": "GitHub source",
+  "files_sha256": {
+    "c2re/__init__.py": "b5382d1955e5b1357c8b630a4c8faec2649bb477001e4d81dc95470ad67c3ca8",
+    "c2re/experiment.py": "a111c8124db3cdc08bc841599e8eef9bf4c35b5dc6940db23172657553b89c44",
+    "c2re/firmware.py": "a5158f0975f05402298101b9fa69dbd492112b09148d49ead0d97be47e0089a7",
+    "c2re/integration.py": "e336ee1eda8e4016c67e01c9ec6eb4be12d7159f0be8217d6fb97ac31f9deba8",
+    "c2re/integration_checks.py": "628eb646275a451f4e6d55b1a8b78eba1aca3cf7aebc08b1e8ca553d61f5708e",
+    "c2re/integrity.py": "2bbc1ffe025985acee6836a25eca771b5ee42f82756915166cc87a885af71337",
+    "c2re/probes.py": "4fd2115f6d317ddc169fc4643a600cdb6f952d6f6c5f2e4d4e500be8ea77b4f2",
+    "c2re/run_headless.ps1": "f2fc7625afd4f2956f3b6195c2158d10f5b39d60dd5865fffa94a98f2c3b718b",
+    "c2re/sparc.py": "36b1f47d1bfa5afc6919220317f13b23e7d52991dd553f3f0454cee4f4f57dcc",
+    "c2re/target_child.py": "7a848bc749f54a25ba20af9a3afdd12c3666124023eb79a07711b90cb75f16ef",
+    "c2re/targets.py": "c898e062bdad72a19d16f8f17c49bef5ee8a64275b64a529420fa0693378b380",
+    "c2re/test_contract.py": "163bd6a27d6332231b46f9d3634406b1f292f35c6e6a04978742332e09f01c9a",
+    "c2re/test_integration.py": "781e59d3b33f941e24a199eb05a8fd3eceb9eadfd0add6f871611704dd50464a",
+    "c2re/test_integrity.py": "2bb11a914755390ffd109ca2baa885b739571802d0cdb4d280057b0916979524",
+    "c2re/test_process.py": "b25b892ed9006d44f3535c7cfd0a846dfc658c82cd1bbd7bbdade77218513998",
+    "c2re/test_stock_integration.py": "846723a654073129d2b8f32dfa894182c94a5be26cf33193c1f05228b9e41bd0",
+    "c2re/test_targets.py": "2999143eaf3f90c4228550e92f289e06efcf9299edf5e0681035e61e320ceb69",
+    "c2re/winjob.py": "9126d25bd47c1c4bc09e9c39f4ef00130e65be73a286d7a035e81e280fe56a50",
+    "CAMERAS.md": "ee9195ee6f8d64efb03fbbe1624d42c872cff61e35a60332189a7393580c04f1",
+    "exs_cli.py": "50cf4e4425de1e4e14401e8ec337ff7050104b3212bb476df1456628dc16f1fd",
+    "ghidra/C2ReExport.java": "4cbb4cb48344b72a8fee0a6b633aeff530f7548749490bf49807d2ed955ac339",
+    "README.md": "ae87837fc0ab46403edb458078329d52334f784b7f2d37564b873b2faea0657d",
+    "requirements.txt": "56bce36af734e3b9aeff2be4301bbc2a2c2b58ea1ea1e6ee6e792db84f96fbd4",
+    "VERSION": "03c76d47c407b24353b3121bd96490373bd6c5de05f6b3d32bd420c4810f1160"
+  }
+}

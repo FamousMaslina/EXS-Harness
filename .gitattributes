@@ -1,0 +1,3 @@
+# Preserve every byte covered by the release manifests.
+* -text
+*.png binary
