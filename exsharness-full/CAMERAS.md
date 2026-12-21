@@ -1,5 +1,11 @@
 # Camera profiles and custom firmware
 
+For `--camera c720uz`, use the separate [ST20-C1 guide](C720UZ.md).
+The SPARC mappings, arguments and Ghidra setup below apply only to the
+older profiles.
+
+## SPARC profiles
+
 EXS-Harness runs 32-bit big-endian SPARC routines offline. Standard V1.5 and Full V3.5 share the same image checks and CPU runner. Full adds hardware models. Start from the repository root with Python 3.11 or newer and install the requirements for the edition you are using. Use `python -B` to keep caches out of the source tree. The examples below use Full. For the shared commands, substitute `exsharness/exs_cli.py` for `exsharness-full/exs_cli.py` to use Standard.
 
 ## Choose a camera

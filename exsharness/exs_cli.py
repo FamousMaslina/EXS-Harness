@@ -238,6 +238,8 @@ def main(argv=None):
     parser.add_argument("--out", type=Path, help="New artifact directory; existing paths are rejected")
     sub = parser.add_subparsers(dest="command", required=True)
     targets.add_commands(sub)
+    from c2re import c720_cli
+    c720_cli.commands(sub, False)
     sub.add_parser("verify", help="Read-only verification of the frozen harness folder")
     integration_parser = sub.add_parser("integration", help="Native receiver/completion, palette and integration controls")
     check = sub.add_parser("doctor", help="Identity, installation and CPU compatibility checks")
@@ -270,7 +272,11 @@ def main(argv=None):
                              "module": unicorn.__file__}
     started = time.monotonic()
     try:
-        if args.command in ("profiles", "info", "custom", "run", "routines"):
+        if getattr(args, "region", None) == "c720uz":
+            c720_cli.dispatch(args, out, report, run_process, HARNESS, False)
+        elif getattr(args, "slow", False) or getattr(args, "system", False):
+            raise ValueError("--slow and --system require --camera c720uz")
+        elif args.command in ("profiles", "info", "custom", "run", "routines"):
             targets.dispatch(args, out, report, run_process, HARNESS)
         else:
             globals()[args.command](args, out, report)
@@ -278,6 +284,7 @@ def main(argv=None):
             report["profiles"] = targets.profiles()
         if args.command == "suite":
             targets.installed_checks(out, report, run_process, HARNESS)
+            c720_cli.installed(out, report, run_process, HARNESS, False)
         # Detect changes to pinned original inputs during the experiment too.
         for image in report.get("images", [report["image"]] if "image" in report else []):
             actual = selected(args) if image["region"] == "custom" else load_firmware(image["region"])

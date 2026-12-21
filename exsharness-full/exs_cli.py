@@ -378,6 +378,8 @@ def main(argv=None):
     parser.add_argument("--out", type=Path, help="New artifact directory; existing paths are rejected")
     sub = parser.add_subparsers(dest="command", required=True)
     targets.add_commands(sub)
+    from c2re import c720_cli
+    c720_cli.commands(sub, True)
     sub.add_parser("verify", help="Read-only verification of the frozen harness folder")
     integration_parser = sub.add_parser("integration", help="Native receiver/completion, palette and integration controls")
     integration_parser.add_argument("--require-single-cpu", action="store_true", help="Fail if the complete raw wrapper cannot execute on one CPU")
@@ -387,9 +389,10 @@ def main(argv=None):
     check.add_argument("--java-home")
     sub.add_parser("suite", help="Contracts, stock regressions, NAND, update, capture/playback and custom card fixtures")
     screen = sub.add_parser("gui", help="Render and verify a stock update notice without flashing")
-    screen.add_argument("--camera", "--region", dest="region", required=True, choices=targets.PROFILES)
+    screen.add_argument("--camera", "--region", dest="region", required=True, choices=(*targets.PROFILES, 'c720uz'))
+    c720_cli.update_args(screen)
     model = sub.add_parser("board", help="Run Olympus NAND or Nikon CompactFlash drivers")
-    model.add_argument("--camera", "--region", dest="region", choices=("global", "japan", *COOLPIX), help="Default: both Olympus regions")
+    model.add_argument("--camera", "--region", dest="region", choices=("global", "japan", "c720uz", *COOLPIX), help="Default: both Olympus regions")
     model.add_argument("--card", type=Path, help="Immutable NAND (Olympus) or logical CF (Nikon) image")
     model.add_argument("--row", type=lambda x: int(x, 0), default=0, help="NAND page or CF sector to read")
     for name in ("update", "capture", "playback", "camera", "card"):
@@ -400,9 +403,10 @@ def main(argv=None):
             "camera": "Run capture and playback fixture checks",
             "card": "Browse an immutable FAT12/16 card through native storage reads"}[name])
         choices = ("global", "japan", *COOLPIX) if name in ("card", "playback") else ("global", "japan")
-        command.add_argument("--camera", "--region", dest="region", choices=choices, help="Default: both Olympus regions")
+        command.add_argument("--camera", "--region", dest="region", choices=(*choices, 'c720uz'), help="Default: both Olympus regions")
         if name == "update":
-            command.add_argument("--nor", type=Path, help="Optional immutable 1 MiB dump; default synthetic array")
+            c720_cli.update_args(command)
+            command.add_argument("--nor", type=Path, help="Optional immutable 1 MiB C-2 or 2 MiB C-720 dump; default synthetic array")
         if name in ("capture", "camera"):
             command.add_argument("--sensor", type=Path, help="Immutable tightly packed BE16 10-bit samples")
             command.add_argument("--width", type=int)
@@ -446,7 +450,11 @@ def main(argv=None):
                              "module": unicorn.__file__}
     started = time.monotonic()
     try:
-        if args.command in ("board", "card", "playback") and args.region in COOLPIX:
+        if getattr(args, "region", None) == "c720uz":
+            c720_cli.dispatch(args, out, report, run_process, HARNESS, True)
+        elif getattr(args, "slow", False) or getattr(args, "system", False):
+            raise ValueError("--slow and --system require --camera c720uz")
+        elif args.command in ("board", "card", "playback") and args.region in COOLPIX:
             nikon(args, out, report)
         elif args.command in ("profiles", "info", "custom", "run", "routines"):
             targets.dispatch(args, out, report, run_process, HARNESS)
@@ -456,6 +464,7 @@ def main(argv=None):
             report["profiles"] = targets.profiles()
         if args.command == "suite":
             targets.installed_checks(out, report, run_process, HARNESS)
+            c720_cli.installed(out, report, run_process, HARNESS, True)
             for region, record in report["camera_routines"].items():
                 if record["status"] != "passed":
                     continue

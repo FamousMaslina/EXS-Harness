@@ -1,20 +1,20 @@
 {
-  "date": "2026-12-17",
+  "date": "2026-12-21",
   "source": {
     "standard": {
-      "version": "1.5",
-      "public_manifest_sha256": "4428935ed22a925a95a64fcf5e88c99780d46bcedccb48b19d27d6de7f8cdbb5",
-      "development_manifest_sha256": "2da741e2992121a2975abde1bd148718dfad3ef2de4ae6ed35220a1601bf5ab7"
+      "version": "1.6",
+      "development_manifest_sha256": "50a6a40866f5cee563f3fb679012c7f95912c9a1128ba3bc538c68c03e2b0e5e",
+      "public_manifest_sha256": "5932779476e4a8d5802911815278b7a81c3f4106cd011e339891f9dd77ae38a2"
     },
     "full": {
-      "version": "3.5",
-      "public_manifest_sha256": "2b9d166c901b41374c8022400d9924849035a2255f8345b67cf54b298666c0ba",
-      "development_manifest_sha256": "3f9a90e1d37160fafd55cc51a461b49321723316169f4dfcecbc9ed6339871e3"
+      "version": "3.6",
+      "development_manifest_sha256": "c88300da82d69d1de3819d04db7f01bc141d7eab5ebd3d463d8172579c37f9d1",
+      "public_manifest_sha256": "f7124fba0d2caf0430d08b24aa8c6aaea1974a7b25e29d5d8b4595b36105a294"
     }
   },
   "tests": {
-    "standard": 48,
-    "full": 103
+    "standard": 62,
+    "full": 121
   },
   "stock": {
     "global": {
@@ -59,5 +59,17 @@
     "core": "0.2.2",
     "firmware_sha256": "0420b910b34e5e4fd807c2eac7ac5f73d958cca29e203fea34c3a656a6056070",
     "core_sha256": "796618c3092f5d23f864e5d5463fcd096a4b873fd9b9dc150ee70b1a846e4a2d"
+  },
+  "c720uz": {
+    "user": {
+      "steps": 189638429,
+      "stop": "0x400097c0",
+      "array": "d0ad1b9381262b681a3e8c3df82abd271a6d6e3c77d1c59bd72c14fb53555aa9"
+    },
+    "boot": {
+      "steps": 14228170,
+      "stop": "0x80001968",
+      "array": "067cf4e0b4b22efe1565c60629bb5bb7abe316617ae2e8b2bd83cbb474723f58"
+    }
   }
 }

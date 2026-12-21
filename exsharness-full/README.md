@@ -1,4 +1,14 @@
-# EXS-Harness Full V3.5
+# EXS-Harness Full V3.6
+
+**Supported cameras** include Nikon COOLPIX 2500, Nikon COOLPIX 4500,
+Olympus CAMEDIA C-2 / D-230 and Olympus CAMEDIA C-720 Ultra Zoom.
+
+**C-720 Ultra Zoom support is experimental.** The ST20-C1 interpreter runs
+selected routines from E0031036 and S0031001. The update viewer replays
+the card LED commands and progress on a copy of flash memory. It does
+not reproduce the camera's LCD. Complete boot, sensor-to-JPEG capture
+and physical USB control remain unverified. The bundled Ghidra export
+supports SPARC only. [C-720 commands and limitations](C720UZ.md)
 
 [Camera selection, commands and input formats](CAMERAS.md) · [Feature overview](../README.md) · [Validation](../VALIDATION.md)
 

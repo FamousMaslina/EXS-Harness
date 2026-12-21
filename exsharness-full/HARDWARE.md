@@ -1,4 +1,43 @@
-# Full V3.5 hardware coverage
+# Full V3.6 hardware coverage
+
+## C-720 Ultra Zoom
+
+The original repair drawings are in `I_Others_V1.pdf`, SHA-256
+`b84f9c2bc102ab4873fac9030af17053871f1efc19136cedab6843b86fd53ceb`.
+Sheet numbers equal PDF page numbers. The [C-720 guide](C720UZ.md) identifies
+the exact E and S binaries. Numeric addresses below come from those images.
+
+| Sheet | Physical observation | Emulator boundary |
+|---|---|---|
+| I-2 and I-5 | U900 is marked ST20DC2. SM control, flash, SDRAM and the sub-CPU have separate connections. | C1 instructions run with an explicit workspace. Boot table initialization and application scatter are separately bounded. |
+| I-7 | U1101 and U1102 share SDRAM control and use separate data lines. | Only fixture RAM spans are exposed. A zero-filled span does not establish hardware reset state. |
+| I-5 and I-8 | U900 D4 SMCLE, A1 SMCE, B1 SMALE, B2 SMRB and SMAD0–7 connect to the card circuit. J1400 pins 2, 3, 4, 19, 20 and 21 carry CLE, ALE, WE, R/B, RE and CE. | Original code at 0x4008cb2c uses 0x2008001c to select command or address, then 0x20080020 to transfer data. |
+| I-9 | U1300 28F160B3 and U1200 M66291GP share data lines and have distinct chip selects. U1300 pins 11, 12, 26 and 28 are WE, RESET, CE and OE. | The flash ID and split decode are modeled from S0031001. U1200 uses halfword transfers from 0x40100000. |
+| I-9 | U1200 pins 3, 4 and 5 are D−, D+ and VBUS. Pins 44, 42 and 41 carry CS, RD and INT0. | No electrical, attach, interrupt or clock model. The isolated FIFO tests use the stock setup routine and host latches. |
+
+### Transfer evidence
+
+The SmartMedia fixture checks reset FF and read 00, column zero and two or
+three row bytes, followed by callback selection and a 512+16 DMA request.
+The host provides the ready transition and data. Stock code at 0x4008d008
+reads the spare bytes. The 0x4008cc5c path uses the data status byte and the
+0x20080058 register. The host converts a single-bit difference against the
+independent SmartMedia ECC oracle into a syndrome for each 256-byte half.
+The guest changes the data and must match the oracle. Ambiguous block maps
+and uncorrectable pages stop before any media repair.
+
+U1200 endpoint setup at 0x4007dc30 uses the address table at 0x4007dd2c.
+The helpers access 0x40100044 with control at 0x40100040 and 0x40100042.
+The odd-byte write changes width selection and restores it. Transfer lengths
+and surrounding canaries are checked. Neither the host request mock nor these
+FIFO routines establish real USB interoperability.
+
+Repair method D-2, SHA-256
+`54f424c8161c04163b5d010c326ffb9ab4f71645c98b3aeb450a7992900c4f1b`,
+documents the update LED. Adjustment method C-3 and C-6, SHA-256
+`83c9cf34e1730fd2e792494d6031103c37fd06b9135617b4c81f970f0405c705`,
+describe the mini-B connection and the adjustment utility's USB open and
+close controls. The harness never runs that installer.
 
 ## Nikon CompactFlash
 

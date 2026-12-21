@@ -1,6 +1,17 @@
 # EXS-Harness
 
-**A general-purpose, offline firmware and hardware emulator for 32-bit big-endian SPARC cameras.** Run original camera code, see which registers it touches, and inspect what it draws. Use the built-in Olympus C-2 / D-230 and Nikon COOLPIX 2500 / 4500 profiles, or supply a firmware `.bin` for another camera.
+**Firmware analysis and partial board emulation for SPARC and ST20-C1 cameras.**
+Run original routines, inspect memory and follow device transfers from a known starting state.
+
+**Supported cameras** include Nikon COOLPIX 2500, Nikon COOLPIX 4500,
+Olympus CAMEDIA C-2 / D-230 and Olympus CAMEDIA C-720 Ultra Zoom.
+
+**C-720 Ultra Zoom support is experimental.** The ST20-C1 interpreter runs
+selected routines from E0031036 and S0031001. The update viewer replays
+the card LED commands and progress on a copy of flash memory. It does
+not reproduce the camera's LCD. Complete boot, sensor-to-JPEG capture
+and physical USB control remain unverified. The bundled Ghidra export
+supports SPARC only. [C-720 commands and limitations](exsharness-full/C720UZ.md)
 
 EXS-Harness made [EXSpark on the Olympus C-2](https://github.com/FamousMaslina/EXSpark) possible. It let EXSpark replay button presses, inspect the camera's drawing buffer and test storage and update code before trying changes on a camera.
 
@@ -8,12 +19,13 @@ EXS-Harness made [EXSpark on the Olympus C-2](https://github.com/FamousMaslina/E
 
 ## Feature overview
 
-| Feature | Standard V1.5 | Full V3.5 |
+| Feature | Standard V1.6 | Full V3.6 |
 |---|---|---|
 | SPARC32 big-endian execution | Calls, arguments, RAM, stop points and verified returns | Same execution tools |
 | Custom camera | Raw binaries or validated update containers at a chosen address | Adds ordered peripheral reads and writes |
-| Ghidra integration | Headless decompilation, C and assembly exports, verified image mapping | Same exports and independent GNU SPARClite decoding |
-| Stock firmware | C-2 Global and Japan, COOLPIX 2500 and 4500 | Same four images, plus screen rendering |
+| SPARC Ghidra integration | Headless decompilation, C and assembly exports, verified image mapping | Same exports and independent GNU SPARClite decoding |
+| SPARC stock firmware | C-2 Global and Japan, COOLPIX 2500 and 4500 | Same four images, plus screen rendering |
+| Olympus CAMEDIA C-720 Ultra Zoom | ST20-C1 execution, disassembly, memory initialization, copied NOR update and USB identity tools | Adds startup, SmartMedia, USB FIFO, capture packet and JPEG/Exif checks |
 | Olympus C-2 | RAW flag and checksum checks, SmartMedia and NOR routine tests | SmartMedia NAND and ECC, copied NOR updater, controls, capture and playback fixtures |
 | Nikon COOLPIX | Native RAW flag parser and checksum checks | CompactFlash identification, sector reads, FAT browsing and JPEG previews |
 
@@ -68,7 +80,22 @@ python -B exsharness-full/exs_cli.py custom --firmware camera.bin
 
 This inspects and hashes the file. Set `--base` and `--entry` from your camera's code map to execute a known routine. Configure the memory and input registers it needs. Unknown peripheral accesses stop execution. [Custom memory, arguments and I/O examples](exsharness-full/CAMERAS.md#custom-camera)
 
-### Run a built-in profile
+### Replay the C-720 Ultra Zoom update
+
+Supply the [original service ZIP](exsharness-full/C720UZ.md#inputs-and-regions).
+Open the printed `update.html` to step through the recorded events. The user
+run verifies 27 blocks. The boot run verifies nine and stops before restart.
+
+```sh
+python -B exsharness-full/exs_cli.py update --camera c720uz
+python -B exsharness-full/exs_cli.py update --camera c720uz --system
+python -B exsharness-full/exs_cli.py usb --camera c720uz
+```
+
+All three commands run offline. Live USB identity queries require an explicit
+device selection. No command installs camera firmware.
+
+### Run a built-in SPARC profile
 
 Supply the matching [stock package](exsharness-full/CAMERAS.md#choose-a-camera) for each command you use. Each profile checks the exact package SHA-256. A stock case never falls back to a custom image.
 
@@ -81,7 +108,7 @@ python -B exsharness-full/exs_cli.py playback --camera e2500 --card disk.img --i
 
 The Nikon board example reads a synthetic CompactFlash disk. Playback reads a supplied logical disk image with FAT12 or FAT16. The original Nikon driver issues the read commands. The emulator supplies the DMA transfer and the host decodes the JPEG. Olympus uses a separate SmartMedia model.
 
-### Inspect a routine with Ghidra
+### Inspect a SPARC routine with Ghidra
 
 ```sh
 python -B exsharness-full/exs_cli.py ghidra --camera e2500 --entries 0x12afe8

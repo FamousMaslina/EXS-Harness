@@ -16,7 +16,7 @@ def image_options(parser, *, custom=False, stock=False):
     if custom:
         parser.set_defaults(region="custom")
     else:
-        choices = list(PROFILES) + ([] if stock else ["custom"])
+        choices = list(PROFILES) + ["c720uz"] + ([] if stock else ["custom"])
         parser.add_argument("--camera", "--region", dest="region", required=True, choices=choices)
     parser.add_argument("--firmware", type=Path, required=custom, help="Local custom firmware .bin")
     parser.add_argument("--base", type=number, help="Application VA (default raw 0, update 0x10000)")
@@ -30,7 +30,7 @@ def add_commands(sub):
             ("info", "Validate and identify a stock or custom image"),
             ("custom", "Inspect a custom .bin or run a routine with --entry"),
             ("run", "Run one routine with explicit memory and register arguments"),
-            ("routines", "Run native RAW flag and checksum controls for one stock camera")):
+            ("routines", "Run the selected stock camera controls")):
         parser = sub.add_parser(name, help=description, description=description)
         image_options(parser, custom=name == "custom", stock=name == "routines")
         if name not in ("run", "custom"):
@@ -42,7 +42,7 @@ def add_commands(sub):
         parser.add_argument("--stop", type=number, help="Stop before this PC instead of returning")
         parser.add_argument("--ram", type=number, nargs=2, action="append", default=[], metavar=("BASE", "SIZE"))
         parser.add_argument("--stack", type=number)
-        parser.add_argument("--arg", type=number, action="append", default=[], help="Repeat for o0 through o5")
+        parser.add_argument("--arg", type=number, action="append", default=[], help="SPARC o0 through o5 or C1 A, B, workspace arguments")
         parser.add_argument("--data", nargs=2, action="append", default=[], metavar=("ADDR", "HEX"))
         parser.add_argument("--read", type=number, nargs=2, action="append", default=[], metavar=("ADDR", "SIZE"))
         parser.add_argument("--timeout-ms", type=number, default=1000)
@@ -50,9 +50,10 @@ def add_commands(sub):
 
 
 def profiles():
+    from .c720 import profile
     return {key: {**asdict(profile), "filename": stock_path(key).relative_to(ROOT).as_posix(),
                   "present": stock_path(key).is_file()}
-            for key, profile in PROFILES.items()} | {"custom": {"camera": "Custom SPARC32 big-endian",
+            for key, profile in PROFILES.items()} | {"c720uz": profile(), "custom": {"camera": "Custom SPARC32 big-endian",
                                                                "formats": ["raw", "update"]}}
 
 
