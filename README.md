@@ -1,5 +1,5 @@
 # EXS-Harness
-
+<!-- cfh-7Ygp5Z6tg03SADi7v823Y26WJxux8AQi -->
 **Firmware analysis and partial board emulation for SPARC and ST20-C1 cameras.**
 Run original routines, inspect memory and follow device transfers from a known starting state.
 
