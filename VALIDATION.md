@@ -1,8 +1,17 @@
 # Validation and limits
 
-Standard V1.6 and Full V3.6 were tested with 64-bit Python 3.13 and Unicorn 2.1.4 on Windows. The [evidence record](evidence.json) identifies the firmware inputs by hash and lists the software framebuffer hashes and published PNGs. The two public source manifests cover the files in their individual directories. The development trees include extra internal records and have separate manifest hashes.
+Standard V1.6.1 and Full V3.6.1 were tested with 64-bit Python 3.13 and Unicorn 2.1.4 on Windows. The [evidence record](evidence.json) identifies the firmware inputs by hash and lists the software framebuffer hashes and published PNGs. The two public source manifests cover the files in their individual directories. The development trees include extra internal records and have separate manifest hashes.
 
 ## C-720 Ultra Zoom
+
+Both previous editions failed four taken `CJ` cases. The corrected interpreter
+preserves the stack on a taken jump and rotates it on fall-through. The
+regressions cover forward, backward and zero offsets, 32-bit address wrap,
+the workspace pointer, instruction count and trace. The public C-720 tests
+passed all 16 cases in Standard and all 20 in Full with the external inputs.
+Eleven in each edition run without camera files. A separate sweep checked
+all 528 one- and two-byte CJ encodings at three start addresses with four
+initial A values. Each edition passed all 6,336 combinations.
 
 The [C-720 profile](exsharness-full/C720UZ.md) checks two original files
 and all 50 initialization records. Quick and full-loop update replays
@@ -17,7 +26,7 @@ identity transports have offline tests only. No physical camera was used.
 
 ## SPARC checks and combined test totals
 
-- Standard passed 62 contract tests and Full passed 121 with the development fixtures present. Both ran nine native RAW flag parser cases and two checksum scenarios on each of four firmware packages. The one-bit change was applied only to the staged RAM copy.
+- Standard passed 64 contract tests and Full passed 123 with the development fixtures present. Both ran nine native RAW flag parser cases and two checksum scenarios on each of four firmware packages. The one-bit change was applied only to the staged RAM copy.
 - Both Nikon profiles completed CompactFlash IDENTIFY, expected error handling, ready polling, sector transfer and a masked register update. Both drivers read a 633,230-byte JPEG through a fragmented FAT16 test disk. Each result matched the original JPEG byte for byte. The host supplied the disk and DMA, parsed the file system and decoded the JPEG.
 - Full ran the update-notice drawing routines from each firmware without entering the programming worker. All four software buffers matched reference hashes. The 2500 uses a host-requested grid refresh. See [the rendering and device contracts](exsharness-full/HARDWARE.md).
 - The custom Olympus menus in the gallery came from the Full EXSpark integration run with EXSpark Firmware V1.4.2 and Core V0.2.2. These previews show native drawing under controlled input and file fixtures. They illustrate a development interface and have no dependency on a live camera.
@@ -32,6 +41,8 @@ Install the edition's requirements and run from the project root.
 ```sh
 python -B exsharness/exs_cli.py verify
 python -B exsharness-full/exs_cli.py verify
+python -B -m unittest discover -s exsharness/c2re -p "test_c720*.py"
+python -B -m unittest discover -s exsharness-full/c2re -p "test_c720*.py"
 python -B -m unittest discover -s exsharness/c2re -p test_targets.py
 python -B -m unittest discover -s exsharness-full/c2re -p test_targets.py
 python -B -m unittest discover -s exsharness-full/c2re -p test_compactflash.py

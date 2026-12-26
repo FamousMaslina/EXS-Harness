@@ -1,20 +1,20 @@
 {
-  "date": "2026-12-21",
+  "date": "2026-12-26",
   "source": {
     "standard": {
-      "version": "1.6",
-      "development_manifest_sha256": "50a6a40866f5cee563f3fb679012c7f95912c9a1128ba3bc538c68c03e2b0e5e",
-      "public_manifest_sha256": "5932779476e4a8d5802911815278b7a81c3f4106cd011e339891f9dd77ae38a2"
+      "version": "1.6.1",
+      "development_manifest_sha256": "c2c47a6a56abd577dbb8f87a82cf59e937593242b98b8fa1b1b27a6a81328858",
+      "public_manifest_sha256": "fd02260d8c4cc2a85b5b0444b5b341a2beee73842faabd76aa198e010bcd7f54"
     },
     "full": {
-      "version": "3.6",
-      "development_manifest_sha256": "c88300da82d69d1de3819d04db7f01bc141d7eab5ebd3d463d8172579c37f9d1",
-      "public_manifest_sha256": "f7124fba0d2caf0430d08b24aa8c6aaea1974a7b25e29d5d8b4595b36105a294"
+      "version": "3.6.1",
+      "development_manifest_sha256": "4e90f27785ab45d94cf953e5ca11a36a1ec8d5b474b4a8c7dd718203452209e5",
+      "public_manifest_sha256": "e895e9c071ae13defe536ee053b8882a1e308e3b565e33ddee102c58c6a65993"
     }
   },
   "tests": {
-    "standard": 62,
-    "full": 121
+    "standard": 64,
+    "full": 123
   },
   "stock": {
     "global": {

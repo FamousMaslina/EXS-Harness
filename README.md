@@ -17,9 +17,14 @@ EXS-Harness made [EXSpark on the Olympus C-2](https://github.com/FamousMaslina/E
 
 [Quick start](#quick-start) · [Camera profiles](exsharness-full/CAMERAS.md) · [Hardware coverage](exsharness-full/HARDWARE.md) · [Validation](VALIDATION.md)
 
+**ST20-C1 correction in Standard V1.6.1 and Full V3.6.1.** A taken `CJ`
+preserves A, B and C. Earlier versions rotated these registers on both paths,
+which could hide errors in capture dispatch and display code. Recheck traces
+that use these registers after a taken jump.
+
 ## Feature overview
 
-| Feature | Standard V1.6 | Full V3.6 |
+| Feature | Standard V1.6.1 | Full V3.6.1 |
 |---|---|---|
 | SPARC32 big-endian execution | Calls, arguments, RAM, stop points and verified returns | Same execution tools |
 | Custom camera | Raw binaries or validated update containers at a chosen address | Adds ordered peripheral reads and writes |

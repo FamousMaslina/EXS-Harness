@@ -22,6 +22,28 @@ class Contracts(unittest.TestCase):
             with self.assertRaises(ValueError):
                 decode(data)
 
+    def check_cj(self, code, offset, a, start=0x40010000):
+        data = bytes.fromhex(code)
+        self.assertEqual(decode(data), (len(data), 10, offset))
+        b, c = 0xc00c3000, 0xc0181000
+        cpu = CPU(Bus([(start, data)], []), start, 0xc01ff000, a, b, c)
+        end = (start + len(data) + (0 if a else offset)) & 0xffffffff
+        cpu.run(end, limit=1)
+        self.assertEqual((cpu.a, cpu.b, cpu.c), (b, c, a) if a else (a, b, c))
+        self.assertEqual((cpu.pc, cpu.w, cpu.steps, list(cpu.trace)), (end, 0xc01ff000, 1, [start]))
+
+    def test_cj_taken_preserves_stack(self):
+        for code, offset in [("a4", 4), ("29ad", 157), ("60ac", -4), ("a0", 0)]:
+            with self.subTest(code=code):
+                self.check_cj(code, offset, 0)
+        self.check_cj("60ac", -4, 0, start=0)
+
+    def test_cj_fallthrough_rotates_stack(self):
+        for a in (1, 0x80000000, 0xffffffff):
+            for code, offset in [("29ad", 157), ("60ac", -4), ("a0", 0)]:
+                with self.subTest(a=a, code=code):
+                    self.check_cj(code, offset, a)
+
     def test_watchdog_and_fault_discard(self):
         for data in (b"\x60\x0e", b"\xff", b"\x30", b"\xe0"):
             bus = Bus([(0, data)], [(256, 64)])

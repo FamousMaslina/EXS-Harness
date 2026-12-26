@@ -1,4 +1,4 @@
-# Full V3.6 hardware coverage
+# Full V3.6.1 hardware coverage
 
 ## C-720 Ultra Zoom
 

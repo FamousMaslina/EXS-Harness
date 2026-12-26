@@ -1,4 +1,9 @@
-# EXS-Harness Full V3.6
+# EXS-Harness Full V3.6.1
+
+**ST20-C1 correction in Standard V1.6.1 and Full V3.6.1.** A taken `CJ`
+preserves A, B and C. Earlier versions rotated these registers on both paths,
+which could hide errors in capture dispatch and display code. Recheck traces
+that use these registers after a taken jump.
 
 **Supported cameras** include Nikon COOLPIX 2500, Nikon COOLPIX 4500,
 Olympus CAMEDIA C-2 / D-230 and Olympus CAMEDIA C-720 Ultra Zoom.

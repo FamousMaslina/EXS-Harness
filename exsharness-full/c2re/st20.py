@@ -151,9 +151,11 @@ class CPU:
             access(at, w, 4, pc)
             pc += n
         elif op == 10:
+            # ST20-C1 manual 4.6.3: only the fall-through path rotates the stack.
             if not a:
                 pc += n
-            a, b, c = b, c, a
+            else:
+                a, b, c = b, c, a
         elif op == 11:
             w += n*4
         elif op == 12:
@@ -225,3 +227,6 @@ class CPU:
             a, b, c = val, c, a
         self.pc, self.w = pc & MASK, w & MASK
         self.a, self.b, self.c = a & MASK, b & MASK, c & MASK
+
+    # Let existing fixtures skip their local CJ workaround.
+    step.taken_cj_fixed = True
