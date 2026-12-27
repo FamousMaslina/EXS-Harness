@@ -1,10 +1,15 @@
 # EXS-Harness
 <!-- cfh-7Ygp5Z6tg03SADi7v823Y26WJxux8AQi -->
-**Firmware analysis and partial board emulation for SPARC and ST20-C1 cameras.**
+**Firmware analysis and partial board emulation for SPARC, ST20-C1 and MIPS cameras.**
 Run original routines, inspect memory and follow device transfers from a known starting state.
 
-**Supported cameras** include Nikon COOLPIX 2500, Nikon COOLPIX 4500,
+**Supported cameras** include Fujifilm FinePix F810, Nikon COOLPIX 2500, Nikon COOLPIX 4500,
 Olympus CAMEDIA C-2 / D-230 and Olympus CAMEDIA C-720 Ultra Zoom.
+
+**Fujifilm FinePix F810** adds little-endian MIPS execution, disassembly,
+native ISO label and key lookups, and a negative test for the xD update header.
+Full also replays the bootstrap selector, settings restoration, script parser,
+service reads and ISO display branches. [F810 commands and limits](exsharness-full/F810.md)
 
 **C-720 Ultra Zoom support is experimental.** The ST20-C1 interpreter runs
 selected routines from E0031036 and S0031001. The update viewer replays
@@ -24,8 +29,9 @@ that use these registers after a taken jump.
 
 ## Feature overview
 
-| Feature | Standard V1.6.1 | Full V3.6.1 |
+| Feature | Standard V1.7 | Full V3.7 |
 |---|---|---|
+| Fujifilm FinePix F810 | TX49 subset, stock key and ISO controls, xD header check | Adds boot selection, settings, service replies, automation parser and ISO display branches |
 | SPARC32 big-endian execution | Calls, arguments, RAM, stop points and verified returns | Same execution tools |
 | Custom camera | Raw binaries or validated update containers at a chosen address | Adds ordered peripheral reads and writes |
 | SPARC Ghidra integration | Headless decompilation, C and assembly exports, verified image mapping | Same exports and independent GNU SPARClite decoding |
@@ -76,6 +82,17 @@ This eight-byte SPARC example adds two arguments in a return delay slot. The res
 python -c "from pathlib import Path; Path('add.bin').open('xb').write(bytes.fromhex('81c3e00890020009'))"
 python -B exsharness-full/exs_cli.py custom --firmware add.bin --entry 0 --arg 21 --arg 21
 ```
+
+### Inspect the FinePix F810
+
+With an original SU-525 service package, run these checks from the repository root.
+Use the actual local path in place of `SU525.bin`. The [F810 guide](exsharness-full/F810.md)
+covers the memory map, supported hardware and limitations.
+
+~~~sh
+python -B exsharness/exs_cli.py routines --camera f810 --firmware SU525.bin
+python -B exsharness-full/exs_cli.py board --camera f810 --firmware SU525.bin
+~~~
 
 ### Bring your own camera
 

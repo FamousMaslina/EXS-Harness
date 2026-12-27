@@ -1,5 +1,7 @@
 # Camera profiles and custom firmware
 
+For `--camera f810`, see the [FinePix F810 MIPS guide](F810.md).
+
 For `--camera c720uz`, use the separate [ST20-C1 guide](C720UZ.md).
 The SPARC mappings, arguments and Ghidra setup below apply only to the
 older profiles.

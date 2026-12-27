@@ -1,4 +1,21 @@
-# Full V3.6.1 hardware coverage
+# Full V3.7 hardware coverage
+
+## Fujifilm FinePix F810
+
+The SU-525 profile uses the ZM00558-101 service manual. The block diagram
+on p. 23 and PROCESS and PARTNER sheets on pp. 28 and 30 identify IC206
+FF4147 (UCS2 LIBRA, TX49) and IC351 (256 Mbit ×32 SDRAM and 8 MB flash).
+The SDRAM holds 32 MiB in total. The code only exposes declared spans.
+IC103 provides a 14-bit path from the CCD on p. 29. IC301 is the M66591GP
+on p. 34. SW653 shares the OK/BACK/F network and SW664 provides the command
+dial phases on p. 35. These circuits are outside the CPU model.
+
+[Full F810](F810.md) tests the ordered startup reads and writes at
+`0xFF124000`, `0xFF12402C`, `0xFF116050` and `0xB0200060`. Register
+widths and tests come from the relocated code at `0x800002EC`. No physical
+key, analog voltage, reset state or precise timing is assigned. USB tests
+start with an internal request already in RAM and finish before transport.
+There is no physical USB, card or flash writer for this target.
 
 ## C-720 Ultra Zoom
 

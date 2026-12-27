@@ -1,6 +1,21 @@
 # Validation and limits
 
-Standard V1.6.1 and Full V3.6.1 were tested with 64-bit Python 3.13 and Unicorn 2.1.4 on Windows. The [evidence record](evidence.json) identifies the firmware inputs by hash and lists the software framebuffer hashes and published PNGs. The two public source manifests cover the files in their individual directories. The development trees include extra internal records and have separate manifest hashes.
+Standard V1.7 and Full V3.7 were tested with 64-bit Python 3.13 and Unicorn 2.1.4 on Windows. The [evidence record](evidence.json) identifies the firmware inputs by hash and lists the software framebuffer hashes and published PNGs. The two public source manifests cover the files in their individual directories. The development trees include extra internal records and have separate manifest hashes.
+
+## FinePix F810
+
+Both public editions ran 13 [stock F810 controls](exsharness-full/F810.md)
+with the external SU-525 package. The standalone regressions also cover
+64-bit arithmetic, delayed stores, aliasing, little-endian RAM, mapping
+boundaries and budgets. A taken target must increment exactly once after
+a store in a delay slot. Unicorn 2.1.4 can duplicate this target with
+memory hooks or virtual translation. The runner avoids these combinations.
+
+Full additionally passed eight ordered startup cases, four settings
+restorations, three service dispatch cases, script parsing and 24 sensitivity
+display cases. One diagnostic stops before an unavailable flash copy.
+The camera's xD parser rejects the supplied service package type at its
+first check. No file was installed on hardware.
 
 ## C-720 Ultra Zoom
 
@@ -26,7 +41,7 @@ identity transports have offline tests only. No physical camera was used.
 
 ## SPARC checks and combined test totals
 
-- Standard passed 64 contract tests and Full passed 123 with the development fixtures present. Both ran nine native RAW flag parser cases and two checksum scenarios on each of four firmware packages. The one-bit change was applied only to the staged RAM copy.
+- Standard passed 72 contract tests and Full passed 133 with the development fixtures present. Both ran nine native RAW flag parser cases and two checksum scenarios on each of four firmware packages. The one-bit change was applied only to the staged RAM copy.
 - Both Nikon profiles completed CompactFlash IDENTIFY, expected error handling, ready polling, sector transfer and a masked register update. Both drivers read a 633,230-byte JPEG through a fragmented FAT16 test disk. Each result matched the original JPEG byte for byte. The host supplied the disk and DMA, parsed the file system and decoded the JPEG.
 - Full ran the update-notice drawing routines from each firmware without entering the programming worker. All four software buffers matched reference hashes. The 2500 uses a host-requested grid refresh. See [the rendering and device contracts](exsharness-full/HARDWARE.md).
 - The custom Olympus menus in the gallery came from the Full EXSpark integration run with EXSpark Firmware V1.4.2 and Core V0.2.2. These previews show native drawing under controlled input and file fixtures. They illustrate a development interface and have no dependency on a live camera.

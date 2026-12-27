@@ -1,7 +1,7 @@
 {
   "name": "EXS-Harness Full",
-  "version": "3.6.1",
-  "date": "2026-12-26",
+  "version": "3.7",
+  "date": "2026-12-27",
   "distribution": "GitHub source",
   "files_sha256": {
     "c2re/__init__.py": "b5382d1955e5b1357c8b630a4c8faec2649bb477001e4d81dc95470ad67c3ca8",
@@ -21,6 +21,9 @@
     "c2re/experiment.py": "dbf01598cf553deb7cc72d8ffc8a4213f629e538f7f607d64c8c516d30b92736",
     "c2re/exspark_case.py": "03ac3f4f164f00b665d8ecf1f5e6d1a4ecb1ed1d91e279d18169a6c925be0f43",
     "c2re/exspark_checks.py": "e5ec0ffb5d8e692c8e96c5e0e2031ea910b548a44b4ce223772a27d3948b54fb",
+    "c2re/f810.py": "38a80ebc1e71286625ccd38da789c9786008d71091e3c91bc40b55596658d200",
+    "c2re/f810_board.py": "16172bd1c7a7ca65a7302bb02a4a97bf9ed5863fdb1031dac79a96236dee4888",
+    "c2re/f810_cli.py": "015158f273dc2155bdadb2a5958e74cb932759d8ffd8633d30348616b9c6ec19",
     "c2re/fat.py": "214444e042c4bb007aaf73d76f0b9354316f8b124b4042fbd3151ebd161db84e",
     "c2re/firmware.py": "a5158f0975f05402298101b9fa69dbd492112b09148d49ead0d97be47e0089a7",
     "c2re/gui.py": "1a59779750761df5587ef088fb6a4bacec15cfad75daf8ddf2398f93224eb195",
@@ -41,7 +44,7 @@
     "c2re/st20.py": "60ef6a972bb37e669892f7b743d7bd360116e5b051f4a00bcec7f030746f52dc",
     "c2re/storage_context.py": "2b4f26b2420de055af9c1bd64fa25dd8f04dc49fb501dba92813ca2aed93ea21",
     "c2re/target_child.py": "7a848bc749f54a25ba20af9a3afdd12c3666124023eb79a07711b90cb75f16ef",
-    "c2re/targets.py": "5f8acef073ee331822066e36771d6cce4b717921170ef76e0bedce283b33eaea",
+    "c2re/targets.py": "ef11706401d237cc4582ce998d4347c6797192ab35a7ed2585d765d5f70f4d1a",
     "c2re/test_board.py": "5e8c7cf46b91f6dedbebc5e6feb3f46ea5a7983d7e31b66b966ff7002ff788ba",
     "c2re/test_c720.py": "ff2a05447287d0063099f6a9686e63d0fe5468a62632b3492b8bd8b4e87e2028",
     "c2re/test_c720_board.py": "26c85999222acf74be0161666db7d6c22a18874b86682cbf66131de92d1c03f4",
@@ -49,6 +52,7 @@
     "c2re/test_card.py": "e79383fc1b7ea7627075e9f29c3bcc839ff78d09f820b3c8974d4c2631cf17ac",
     "c2re/test_compactflash.py": "f2c112a39abbe7401cc8280307465994314225c0d05f7c31a1e4dcfb184c3bc9",
     "c2re/test_contract.py": "163bd6a27d6332231b46f9d3634406b1f292f35c6e6a04978742332e09f01c9a",
+    "c2re/test_f810.py": "540f9a2c733e9535f223304e3cc140139e14f58f15a4c6eb773493e5bc6eba22",
     "c2re/test_integration.py": "781e59d3b33f941e24a199eb05a8fd3eceb9eadfd0add6f871611704dd50464a",
     "c2re/test_integrity.py": "fe3097efe51f6bb4c97188969dc66dc2f2a5c1e487ae6ab8cc275266a8694c5a",
     "c2re/test_process.py": "9c64852ad8c9d898e2d08675dcba5e69da809a26583c343066e5abf6504737e9",
@@ -58,13 +62,14 @@
     "c2re/update_checks.py": "8e7423255462e793c26929f797fe82e04938034f03f3589e721b8c4e02157919",
     "c2re/winjob.py": "9126d25bd47c1c4bc09e9c39f4ef00130e65be73a286d7a035e81e280fe56a50",
     "c2re/wiring.py": "fa1b16d826f4662b68526da63e6e779e94d92ca7633da33472e93edcbc6da7f2",
-    "C720UZ.md": "3ceb3b609fb158e6576315eaf81063e7a488ac0a08b011a4cc383dbf82febaaf",
-    "CAMERAS.md": "afef34a0fc6230e052295a5dc8190b72a0493570a283215f45ae8303c44a1f7e",
-    "exs_cli.py": "da75ba5f6db222a950bc5dd6dd826d44f1caae7dbdd583fcc7d99a86cfc1edd7",
+    "C720UZ.md": "d7c01b8f908065fc1274cc509cef5b8d59f85c63a445f3e5624b8643b2036e3b",
+    "CAMERAS.md": "f1beb3bd1af01100da1bf1edb87e1879d2b5e6b73f7754d7ddca4a615d8c6ae7",
+    "exs_cli.py": "6d3a63ede22a12264cdc4e8ffa581bed22cd1e3303bbcb4d4c8ae40c50f4e908",
+    "F810.md": "837006bb7e79837ce53f9c8c8239d90b3154df36f20bc3019ffa801714dba86b",
     "ghidra/C2ReExport.java": "4cbb4cb48344b72a8fee0a6b633aeff530f7548749490bf49807d2ed955ac339",
-    "HARDWARE.md": "019d3589475f0f4ba43c9a4a593070cf504868ce253f92a058127cd3a38f845d",
-    "README.md": "8361be50cad425bfac57275d989959c3af0c9645c8dc16638571dae537b38dad",
-    "requirements.txt": "c876c1cb9e001a9ae67811b084dfdaca48ff77b9dad59be66f5df968849a895d",
-    "VERSION": "de58d841bd709aa85a66ecc500dfbb48e7c207e84c399e30e751e8ccad6e8c9b"
+    "HARDWARE.md": "845075599101659c4789c8fd7ceeed22ec0add7a3959252966102fe233f411cf",
+    "README.md": "269cd93bc01a125e0197229334a8561f6e9c23be0dc718e8a093b7e0d13c0f7b",
+    "requirements.txt": "0a0c2e99b5c999c8a72e698a4528e475c9636cada3a2e9809f7ceb42fdf65cd8",
+    "VERSION": "e69adfdeaa200c3eb6e41838fdc46e05d2430296d51adbe29a45f84084e8b385"
   }
 }

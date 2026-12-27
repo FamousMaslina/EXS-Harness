@@ -1,4 +1,4 @@
-"""EXS-Harness: offline SPARC camera firmware and hardware experiments."""
+"""EXS-Harness: offline SPARC, ST20-C1 and MIPS camera firmware and hardware experiments."""
 import argparse
 from datetime import datetime, timezone
 from hashlib import sha256
@@ -238,7 +238,7 @@ def main(argv=None):
     parser.add_argument("--out", type=Path, help="New artifact directory; existing paths are rejected")
     sub = parser.add_subparsers(dest="command", required=True)
     targets.add_commands(sub)
-    from c2re import c720_cli
+    from c2re import c720_cli, f810_cli
     c720_cli.commands(sub, False)
     sub.add_parser("verify", help="Read-only verification of the frozen harness folder")
     integration_parser = sub.add_parser("integration", help="Native receiver/completion, palette and integration controls")
@@ -272,7 +272,9 @@ def main(argv=None):
                              "module": unicorn.__file__}
     started = time.monotonic()
     try:
-        if getattr(args, "region", None) == "c720uz":
+        if getattr(args, "region", None) == "f810":
+            f810_cli.dispatch(args, out, report, run_process, HARNESS, False)
+        elif getattr(args, "region", None) == "c720uz":
             c720_cli.dispatch(args, out, report, run_process, HARNESS, False)
         elif getattr(args, "slow", False) or getattr(args, "system", False):
             raise ValueError("--slow and --system require --camera c720uz")
@@ -284,6 +286,7 @@ def main(argv=None):
             report["profiles"] = targets.profiles()
         if args.command == "suite":
             targets.installed_checks(out, report, run_process, HARNESS)
+            f810_cli.installed(out, report, run_process, HARNESS, False)
             c720_cli.installed(out, report, run_process, HARNESS, False)
         # Detect changes to pinned original inputs during the experiment too.
         for image in report.get("images", [report["image"]] if "image" in report else []):

@@ -1,11 +1,16 @@
-# EXS-Harness V1.6.1
+# EXS-Harness V1.7
+
+**Fujifilm FinePix F810** adds little-endian MIPS execution, disassembly,
+native ISO label and key lookups, and a negative test for the xD update header.
+Full also replays the bootstrap selector, settings restoration, script parser,
+service reads and ISO display branches. [F810 commands and limits](F810.md)
 
 **ST20-C1 correction in Standard V1.6.1 and Full V3.6.1.** A taken `CJ`
 preserves A, B and C. Earlier versions rotated these registers on both paths,
 which could hide errors in capture dispatch and display code. Recheck traces
 that use these registers after a taken jump.
 
-**Supported cameras** include Nikon COOLPIX 2500, Nikon COOLPIX 4500,
+**Supported cameras** include Fujifilm FinePix F810, Nikon COOLPIX 2500, Nikon COOLPIX 4500,
 Olympus CAMEDIA C-2 / D-230 and Olympus CAMEDIA C-720 Ultra Zoom.
 
 **C-720 Ultra Zoom support is experimental.** The ST20-C1 interpreter runs

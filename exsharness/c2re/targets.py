@@ -16,9 +16,9 @@ def image_options(parser, *, custom=False, stock=False):
     if custom:
         parser.set_defaults(region="custom")
     else:
-        choices = list(PROFILES) + ["c720uz"] + ([] if stock else ["custom"])
+        choices = list(PROFILES) + ["c720uz", "f810"] + ([] if stock else ["custom"])
         parser.add_argument("--camera", "--region", dest="region", required=True, choices=choices)
-    parser.add_argument("--firmware", type=Path, required=custom, help="Local custom firmware .bin")
+    parser.add_argument("--firmware", type=Path, required=custom, help="Local custom image or original F810 SU525.bin")
     parser.add_argument("--base", type=number, help="Application VA (default raw 0, update 0x10000)")
     parser.add_argument("--format", choices=("auto", "raw", "update"), default="auto")
     parser.add_argument("--skip", type=number, default=0, help="Bytes to omit from raw file")
@@ -39,18 +39,19 @@ def add_commands(sub):
         parser.add_argument("--stop", type=number, help="Stop before this PC instead of returning")
         parser.add_argument("--ram", type=number, nargs=2, action="append", default=[], metavar=("BASE", "SIZE"))
         parser.add_argument("--stack", type=number)
-        parser.add_argument("--arg", type=number, action="append", default=[], help="SPARC o0 through o5 or C1 A, B, workspace arguments")
+        parser.add_argument("--arg", type=number, action="append", default=[], help="F810 a0 through a3, SPARC o0 through o5 or C1 A, B, workspace arguments")
         parser.add_argument("--data", nargs=2, action="append", default=[], metavar=("ADDR", "HEX"))
         parser.add_argument("--read", type=number, nargs=2, action="append", default=[], metavar=("ADDR", "SIZE"))
         parser.add_argument("--timeout-ms", type=number, default=1000)
-        parser.add_argument("--count", type=number, help="Instruction limit for --stop only")
+        parser.add_argument("--count", type=number, help="Instruction limit (SPARC requires --stop)")
 
 
 def profiles():
     from .c720 import profile
+    from . import f810
     return {key: {**asdict(profile), "filename": stock_path(key).relative_to(ROOT).as_posix(),
                   "present": stock_path(key).is_file()}
-            for key, profile in PROFILES.items()} | {"c720uz": profile(), "custom": {"camera": "Custom SPARC32 big-endian",
+            for key, profile in PROFILES.items()} | {"f810": f810.profile(), "c720uz": profile(), "custom": {"camera": "Custom SPARC32 big-endian",
                                                                "formats": ["raw", "update"]}}
 
 

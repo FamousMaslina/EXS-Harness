@@ -1,4 +1,4 @@
-"""EXS-Harness Full: offline SPARC camera firmware and hardware experiments."""
+"""EXS-Harness Full: offline SPARC, ST20-C1 and MIPS camera firmware and hardware experiments."""
 import argparse
 from datetime import datetime, timezone
 from hashlib import sha256
@@ -378,7 +378,7 @@ def main(argv=None):
     parser.add_argument("--out", type=Path, help="New artifact directory; existing paths are rejected")
     sub = parser.add_subparsers(dest="command", required=True)
     targets.add_commands(sub)
-    from c2re import c720_cli
+    from c2re import c720_cli, f810_cli
     c720_cli.commands(sub, True)
     sub.add_parser("verify", help="Read-only verification of the frozen harness folder")
     integration_parser = sub.add_parser("integration", help="Native receiver/completion, palette and integration controls")
@@ -391,8 +391,9 @@ def main(argv=None):
     screen = sub.add_parser("gui", help="Render and verify a stock update notice without flashing")
     screen.add_argument("--camera", "--region", dest="region", required=True, choices=(*targets.PROFILES, 'c720uz'))
     c720_cli.update_args(screen)
-    model = sub.add_parser("board", help="Run Olympus NAND or Nikon CompactFlash drivers")
-    model.add_argument("--camera", "--region", dest="region", choices=("global", "japan", "c720uz", *COOLPIX), help="Default: both Olympus regions")
+    model = sub.add_parser("board", help="Run Olympus, Nikon or F810 board fixtures")
+    model.add_argument("--camera", "--region", dest="region", choices=("global", "japan", "c720uz", "f810", *COOLPIX), help="Default: both Olympus regions")
+    model.add_argument("--firmware", type=Path, help="F810 service package only")
     model.add_argument("--card", type=Path, help="Immutable NAND (Olympus) or logical CF (Nikon) image")
     model.add_argument("--row", type=lambda x: int(x, 0), default=0, help="NAND page or CF sector to read")
     for name in ("update", "capture", "playback", "camera", "card"):
@@ -434,6 +435,8 @@ def main(argv=None):
             command.add_argument("--java-home")
             command.add_argument("--timeout", type=int, default=180)
     args = parser.parse_args(argv)
+    if args.command == "board" and args.firmware is not None and args.region != "f810":
+        parser.error("board --firmware requires --camera f810")
     if sys.flags.optimize:
         parser.error("Do not use -O: existing research scripts use assertions")
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
@@ -450,7 +453,9 @@ def main(argv=None):
                              "module": unicorn.__file__}
     started = time.monotonic()
     try:
-        if getattr(args, "region", None) == "c720uz":
+        if getattr(args, "region", None) == "f810":
+            f810_cli.dispatch(args, out, report, run_process, HARNESS, True)
+        elif getattr(args, "region", None) == "c720uz":
             c720_cli.dispatch(args, out, report, run_process, HARNESS, True)
         elif getattr(args, "slow", False) or getattr(args, "system", False):
             raise ValueError("--slow and --system require --camera c720uz")
@@ -464,6 +469,7 @@ def main(argv=None):
             report["profiles"] = targets.profiles()
         if args.command == "suite":
             targets.installed_checks(out, report, run_process, HARNESS)
+            f810_cli.installed(out, report, run_process, HARNESS, True)
             c720_cli.installed(out, report, run_process, HARNESS, True)
             for region, record in report["camera_routines"].items():
                 if record["status"] != "passed":

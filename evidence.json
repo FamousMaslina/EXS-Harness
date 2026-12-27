@@ -1,20 +1,20 @@
 {
-  "date": "2026-12-26",
+  "date": "2026-12-27",
   "source": {
     "standard": {
-      "version": "1.6.1",
-      "development_manifest_sha256": "c2c47a6a56abd577dbb8f87a82cf59e937593242b98b8fa1b1b27a6a81328858",
-      "public_manifest_sha256": "fd02260d8c4cc2a85b5b0444b5b341a2beee73842faabd76aa198e010bcd7f54"
+      "version": "1.7",
+      "development_manifest_sha256": "828bb050cd287348fbe2d2d5fe145dbf97109a92ff9b776c7beb805bdb472bc0",
+      "public_manifest_sha256": "f9556ea066ba2744a241391bb6fe4ada21fce964fd0438e49970c89adaec4bbc"
     },
     "full": {
-      "version": "3.6.1",
-      "development_manifest_sha256": "4e90f27785ab45d94cf953e5ca11a36a1ec8d5b474b4a8c7dd718203452209e5",
-      "public_manifest_sha256": "e895e9c071ae13defe536ee053b8882a1e308e3b565e33ddee102c58c6a65993"
+      "version": "3.7",
+      "development_manifest_sha256": "f35d3cc60a4f27f98a23444b5298dfa5f38950227bc6ccd530b15bdfee3dcd85",
+      "public_manifest_sha256": "1d7afc6f0d908fc10db02571d62cb5f6d4de842e081dbcc6efc6deabd34e3769"
     }
   },
   "tests": {
-    "standard": 64,
-    "full": 123
+    "standard": 72,
+    "full": 133
   },
   "stock": {
     "global": {
@@ -71,5 +71,24 @@
       "stop": "0x80001968",
       "array": "067cf4e0b4b22efe1565c60629bb5bb7abe316617ae2e8b2bd83cbb474723f58"
     }
+  },
+  "f810": {
+    "package_sha256": "a82afc56eaaecf7b416b09cc760c157d396829932ecc2722e6c6bbe9b3ef36b7",
+    "backend": "Unicorn 2.1.4 MIPS64 R4000 LE",
+    "controls": 13,
+    "service_header_rejection": 10,
+    "full": {
+      "boot_cases": 8,
+      "settings_cases": 4,
+      "diagnostic_cases": 3,
+      "automation_record_ids": [
+        17,
+        12,
+        22,
+        24
+      ],
+      "iso_display_cases": 24
+    },
+    "hardware": false
   }
 }
