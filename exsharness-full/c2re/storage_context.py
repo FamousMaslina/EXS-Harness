@@ -7,7 +7,7 @@ from struct import pack
 from .firmware import load_firmware
 from .smartmedia import CardImage, NativeCard
 from .sparc import ExecutionError, registers
-from unicorn import sparc_const as r
+from unicorn import UC_ERR_EXCEPTION, UcError, sparc_const as r
 
 
 def check_storage_context():
@@ -67,11 +67,14 @@ def check_storage_context():
     except ExecutionError as exc:
         # Retain this specific measured failure, not arbitrary timeouts or new
         # faults. A changed failure must fail the investigation for review.
-        if (cpu.reg_read(r.UC_SPARC_REG_PC) != 0x20170
+        if (not isinstance(exc.__cause__, UcError) or exc.__cause__.errno != UC_ERR_EXCEPTION
+                or cpu.reg_read(r.UC_SPARC_REG_PC) != 0x20170
+                or cpu.reg_read(r.UC_SPARC_REG_SP) != 0x17FEC90
                 or cpu.reg_read(r.UC_SPARC_REG_I7) != 1 or board.card.read_count != 530):
             raise
         caller.update(status="unsupported", error=str(exc), registers=registers(cpu),
-                      diagnosis="Compare recorded shallow/deep SAVE/RESTORE controls; no hardware attribution")
+                      diagnosis="SPARC single-CPU storage: outer SP and i7 match depth-nine "
+                                "register-window aliasing. No spill/fill model or hardware attribution")
     finally:
         caller["board"] = board.summary()
         combined.close()

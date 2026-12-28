@@ -43,6 +43,8 @@ DRIVERS = {
 
 class CompactFlash:
     """Strict register paths observed in the pinned camera drivers."""
+    STUCK_POLLS = 32  # Host fault-injection limit, independent of the guest clock.
+
     def __init__(self, disk):
         if not isinstance(disk, bytes) or len(disk) % SECTOR or not 1 <= len(disk)//SECTOR <= 1 << 24:
             raise ValueError("Require immutable 512-byte logical sectors, within the 24-bit read fixture")
@@ -56,7 +58,7 @@ class CompactFlash:
     def reset(self):
         self.phase = "idle"
         self.count = self.lba = self.words = self.done = self.polls = 0
-        self.fail = self.busy = False
+        self.fail = self.busy = self.stuck_busy = False
         self.mask = 0xA55A00F0
         self.log = []
 
@@ -67,6 +69,11 @@ class CompactFlash:
             return self.mask
         if (address, size) == (CF+0x1E, 2):
             if self.busy:
+                if self.stuck_busy:
+                    if self.polls >= self.STUCK_POLLS:
+                        raise RuntimeError("Synthetic CF busy poll limit reached. Discard the board")
+                    self.polls += 1
+                    return 0x80
                 self.busy = False
                 self.polls += 1
                 return 0x80
@@ -210,13 +217,17 @@ class NikonBoard:
         finally:
             runner.close()
 
-    def request(self, lba=None, count=1, *, error=False):
+    def request(self, lba=None, count=1, *, error=False, stuck_busy=False):
+        """Inject either an IDENTIFY error or persistent busy with a bounded host abort."""
+        if type(stuck_busy) is not bool or (stuck_busy and error):
+            raise ValueError("Choose one CompactFlash fault at a time")
         if lba is not None and (not 0 <= lba < self.device.sectors or not 1 <= count <= 255
                                 or lba+count > self.device.sectors or error):
             raise ValueError("Bad CF sector, count or fault selector")
         self._begin()
         cpu, d, dev = self.cpu, self.driver, self.device
         dev.fail = error
+        dev.stuck_busy = stuck_busy
         identify = lba is None
         entry = d.identify if identify else d.read
         args = (BUFFER,) if identify else (lba, BUFFER, count)

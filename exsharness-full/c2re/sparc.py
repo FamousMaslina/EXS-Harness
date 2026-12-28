@@ -1,5 +1,5 @@
 """Bounded SPARC32 BE execution. Substitutions must be requested explicitly."""
-from unicorn import (Uc, UcError, UC_ARCH_SPARC, UC_MODE_SPARC32,
+from unicorn import (Uc, UcError, UC_ARCH_SPARC, UC_MODE_SPARC32, UC_ERR_INSN_INVALID,
                      UC_MODE_BIG_ENDIAN, UC_HOOK_CODE, UC_HOOK_BLOCK, UC_QUERY_TIMEOUT,
                      UC_HOOK_MEM_READ, UC_HOOK_MEM_WRITE, UC_ERR_VERSION, uc_version, version_bind)
 from unicorn import sparc_const as r
@@ -35,24 +35,52 @@ class SparcCpu(Uc):
         self.c2_hook_types = {}
         self.c2_has_executed = False
         self.c2_native_runner = None
+        self.workarounds = {}
+        self._flush_fault = False
+        self.executable_image = None
+
+    def _refresh_execution_hooks(self, htype):
+        if not self.c2_has_executed or not htype & (UC_HOOK_CODE | UC_HOOK_BLOCK):
+            return
+        try:
+            self.ctl_flush_tb()
+        except UcError as error:
+            self._flush_fault = True
+            raise ExecutionError("SPARC late execution hook: cache flush failed, discard CPU") from error
+        name = "SPARC late execution hook"
+        self.workarounds[name] = self.workarounds.get(name, 0) + 1
 
     def hook_add(self, htype, callback, *args, **kwargs):
         handle = super().hook_add(htype, callback, *args, **kwargs)
         self.c2_hook_types[handle] = htype
-        if self.c2_has_executed and htype & (UC_HOOK_CODE | UC_HOOK_BLOCK):
-            self.ctl_flush_tb()
+        self._refresh_execution_hooks(htype)
         return handle
 
     def hook_del(self, handle):
         htype = self.c2_hook_types.get(handle, 0)
         super().hook_del(handle)
         self.c2_hook_types.pop(handle, None)
-        if self.c2_has_executed and htype & (UC_HOOK_CODE | UC_HOOK_BLOCK):
-            self.ctl_flush_tb()
+        self._refresh_execution_hooks(htype)
 
     def emu_start(self, *args, **kwargs):
+        if self._flush_fault:
+            raise ExecutionError("SPARC late execution hook: cannot reuse CPU after failed cache flush")
         self.c2_has_executed = True
-        return super().emu_start(*args, **kwargs)
+        try:
+            return super().emu_start(*args, **kwargs)
+        except UcError as error:
+            # Inspect only the immutable image at the faulting PC. Never
+            # probe an unknown guest address or a peripheral after a fault.
+            if error.errno == UC_ERR_INSN_INVALID and self.executable_image is not None:
+                pc = self.reg_read(r.UC_SPARC_REG_PC)
+                base, image = self.executable_image
+                offset = pc - base
+                if 0 <= offset <= len(image) - 4 and not offset & 3:
+                    word = int.from_bytes(image[offset:offset+4], "big")
+                    if word & 0xc1f80000 == 0x80e80000:
+                        raise ExecutionError(f"Unicorn does not implement SPARClite divscc at {pc:#x} "
+                                             f"({word:#010x}). No arithmetic result is available") from error
+            raise
 
 
 def _instruction_hooks(cpu):
@@ -146,8 +174,16 @@ class NativeBlocks:
         self.hit = address
         cpu.emu_stop()
 
-    def run(self, entry, *, timeout_us=250_000, external_watchdog=False):
-        if (self.closed or _instruction_hooks(self.cpu) or not 0 <= entry <= 0xFFFFFFF8
+    def run(self, entry, *, timeout_us=250_000, external_watchdog=False, expected_sp=None):
+        """Check the stack at either stop when its expected frame is known.
+
+        A segment may end inside a callee. Leave expected_sp unset in that
+        case and call check_stack on the final return before using results.
+        Discard the CPU on mismatch. No spill or fill is emulated.
+        """
+        if _instruction_hooks(self.cpu):
+            raise ValueError("SPARC instrumented JMPL guard: remove instruction hooks before native execution")
+        if (self.closed or not 0 <= entry <= 0xFFFFFFF8
                 or entry & 3 or timeout_us < 0 or (timeout_us == 0 and not external_watchdog)):
             raise ValueError("Native block execution needs no instruction hooks and an explicit watchdog")
         self.hit = None
@@ -159,10 +195,19 @@ class NativeBlocks:
         if self.cpu.query(UC_QUERY_TIMEOUT):
             raise ExecutionError(f"Native block watchdog expired from {entry:#x}; {registers(self.cpu)}")
         if self.hit is not None and pc == self.hit:
-            return self.hit
-        if self.hit is None and pc in (self.sentinel, self.sentinel + 4):
-            return self.sentinel
-        raise ExecutionError(f"Native block execution stopped without a boundary from {entry:#x}; {registers(self.cpu)}")
+            stop = self.hit
+        elif self.hit is None and pc in (self.sentinel, self.sentinel + 4):
+            stop = self.sentinel
+        else:
+            raise ExecutionError(f"Native block execution stopped without a boundary from {entry:#x}; {registers(self.cpu)}")
+        if expected_sp is not None:
+            self.check_stack(expected_sp)
+        return stop
+
+    def check_stack(self, expected_sp):
+        if self.cpu.reg_read(r.UC_SPARC_REG_SP) != expected_sp:
+            raise ExecutionError(f"SPARC register-window guard: unexpected SP, expected {expected_sp:#x}; "
+                                 f"possible window or fixture corruption; discard CPU; {registers(self.cpu)}")
 
     def close(self):
         for hook in self.hooks:
@@ -185,7 +230,9 @@ def run_native_to_nop(cpu, entry, end, *, timeout_us=250_000):
     supplies a mapped NOP sentinel outside stock code, and sets its return link.
     This engine can report end+4. No such tolerance applies to Boundaries.
     """
-    if (_instruction_hooks(cpu) or getattr(cpu, "c2_native_runner", None) is not None or timeout_us <= 0
+    if _instruction_hooks(cpu):
+        raise ValueError("SPARC instrumented JMPL guard: remove instruction hooks before native execution")
+    if (getattr(cpu, "c2_native_runner", None) is not None or timeout_us <= 0
             or any(not 0 <= a <= 0xFFFFFFF8 or a & 3 for a in (entry, end))):
         raise ValueError("Native mode requires aligned addresses, a watchdog and no boundary hooks")
     if bytes(cpu.mem_read(end, 4)) != bytes.fromhex("01000000"):
@@ -199,8 +246,10 @@ def run_native_to_nop(cpu, entry, end, *, timeout_us=250_000):
     if cpu.query(UC_QUERY_TIMEOUT) or pc not in (end, end + 4):
         raise ExecutionError(f"Native run did not reach NOP sentinel {end:#x}; {registers(cpu)}")
     if cpu.reg_read(r.UC_SPARC_REG_SP) != initial_sp:
-        raise ExecutionError(f"Native return changed caller SP {initial_sp:#x}; "
+        raise ExecutionError(f"SPARC register-window guard: Native return changed caller SP {initial_sp:#x}; "
                              f"possible window/fixture corruption; discard CPU; {registers(cpu)}")
+    if isinstance(cpu, SparcCpu):
+        cpu.workarounds["SPARC instrumented JMPL"] = "uncounted native mode without instruction hooks"
     return pc
 
 
@@ -246,4 +295,6 @@ def split_jmpl(cpu, pc):
     if rd:
         cpu.reg_write(ARCH_REGS[rd], pc)
     step_delay(cpu, pc)
+    if isinstance(cpu, SparcCpu):
+        cpu.workarounds["SPARC instrumented JMPL"] = "explicit split with single delay instruction"
     return target

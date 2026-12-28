@@ -2,20 +2,21 @@
 from hashlib import sha256
 from unicorn import (UC_PROT_READ, UC_PROT_WRITE, UC_PROT_EXEC, UC_HOOK_BLOCK, UC_HOOK_CODE,
                      UC_HOOK_MEM_READ, UC_HOOK_MEM_INVALID, sparc_const as r)
-from .sparc import new_cpu, Boundaries, run_native_to_nop, registers
+from .sparc import new_cpu, Boundaries, ExecutionError, run_native_to_nop, registers
 
 PAGE = 4096
 RX = UC_PROT_READ | UC_PROT_EXEC
 RW = UC_PROT_READ | UC_PROT_WRITE
 
 
-def machine(fw, ram, *, sentinel=True, counted=False):
+def machine(fw, ram, *, sentinel=True, counted=False, counted_stop=None):
     """Page padding is absent firmware. Stop on reads or translated blocks there."""
     cpu = new_cpu()
     start, end = fw.base, fw.base + len(fw.payload)
     lo, hi = start & -PAGE, (end + PAGE - 1) & -PAGE
     cpu.mem_map(lo, hi-lo, RX)
     cpu.mem_write(start, fw.payload)
+    cpu.executable_image = (start, fw.payload)
 
     def guard(uc, addr, size, _):
         if not start <= addr < addr + size <= end:
@@ -24,13 +25,25 @@ def machine(fw, ram, *, sentinel=True, counted=False):
     def read_guard(uc, access, addr, size, value, data):
         guard(uc, addr, size, data)
 
+    def counted_guard(uc, addr, size, data):
+        guard(uc, addr, size, data)
+        if addr != counted_stop:
+            offset = addr - start
+            word = int.from_bytes(fw.payload[offset:offset+4], "big")
+            if word & 0xc1f80000 == 0x81c00000:
+                raise ExecutionError(f"Unicorn SPARC instrumented JMPL at {addr:#x} risks an invalid "
+                                     "transfer. Stop before it or use an uncounted native return")
+
     def invalid(uc, access, addr, size, value, data):
         raise ValueError(f"Unmapped/protected access {addr:#x}+{size}, type={access}, PC={registers(uc)['pc']}")
 
     cpu.hook_add(UC_HOOK_MEM_INVALID, invalid)
     if lo != start or hi != end:
         cpu.hook_add(UC_HOOK_MEM_READ, read_guard, begin=lo, end=hi-1)
-        cpu.hook_add(UC_HOOK_CODE if counted else UC_HOOK_BLOCK, guard, begin=lo, end=hi-1)
+        if not counted:
+            cpu.hook_add(UC_HOOK_BLOCK, guard, begin=lo, end=hi-1)
+    if counted:
+        cpu.hook_add(UC_HOOK_CODE, counted_guard, begin=lo, end=hi-1)
     occupied = [(lo, hi)]
     total = 0
     for base, size in ram:
@@ -61,7 +74,7 @@ def execute(fw, args):
     if not 1 <= args.timeout_ms <= 10000 or not 1 <= args.count <= 100_000_000:
         raise ValueError("Invalid timeout (1..10000 ms) or instruction budget (1..100000000)")
     ram = args.ram or [(0x7000000, 0x10000)]
-    cpu, landing = machine(fw, ram, counted=stop is not None)
+    cpu, landing = machine(fw, ram, counted=stop is not None, counted_stop=stop)
     stack = args.stack if args.stack is not None else sum(ram[0])-0x100
 
     def inside(addr, size):
@@ -96,6 +109,7 @@ def execute(fw, args):
         mode = "counted stop before instruction (indirect transfers instrumentation-sensitive)"
     return {"mode": mode, "entry": hex(entry), "stop": hex(pc), "sentinel": hex(landing),
             "ram": ram, "initial_sp": hex(stack), "arguments": args.arg, "registers": registers(cpu),
+            **({"workarounds": cpu.workarounds} if cpu.workarounds else {}),
             "readback": [{"address": hex(a), "bytes": bytes(cpu.mem_read(a, n)).hex()} for a, n in args.read],
             "scope": "Synthetic RAM, no peripherals, no reset, no helper replacements"}
 
@@ -129,7 +143,7 @@ def routines(fw):
         cpu.mem_write(flag - 1, b"\xa5" + b"\xff" * width + b"\x5a")
         runner = NativeBlocks(cpu, [stop], end)
         try:
-            hit = runner.run(start, timeout_us=500_000)
+            hit = runner.run(start, timeout_us=500_000, expected_sp=sp)
         finally:
             runner.close()
         expected = int(b"DIAG" in text and b"RAW" in text)

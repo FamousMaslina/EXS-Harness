@@ -101,8 +101,36 @@ def contains(spans, address, size):
     return size > 0 and any(lo <= address and address+size <= hi for lo, hi in spans)
 
 
+MEMORY_WIDTHS = {0x1a: 8, 0x1b: 8, 0x20: 1, 0x21: 2, 0x22: 4, 0x23: 4,
+          0x24: 1, 0x25: 2, 0x26: 4, 0x27: 4, 0x28: 1, 0x29: 2,
+          0x2a: 4, 0x2b: 4, 0x2c: 8, 0x2d: 8, 0x2e: 4, 0x30: 4,
+          0x31: 4, 0x34: 8, 0x35: 8, 0x37: 8, 0x38: 4, 0x39: 4,
+          0x3c: 8, 0x3d: 8, 0x3f: 8}
+
+def guard_delay_store(*, virtual, write_hook):
+    """Call before executing a delay-slot store with known instrumentation."""
+    if virtual or write_hook:
+        risk = "Unexpected bootstrap delay slot under virtual translation" if virtual else "Write hook active"
+        raise RuntimeError(f"{risk}. Unicorn MIPS delay-slot store may duplicate the branch target")
+
+
+def guard_stop(expected, actual):
+    """Compare the explicit hook hit or a known instruction stop with the CPU."""
+    if expected != actual:
+        raise RuntimeError(f"Unicorn MIPS stale stop PC guard: expected {expected:#x}, "
+                           f"read {actual:#x}. Discard this execution")
+
+
+def guard_return(page, *, sparse):
+    """Only the bounded jr ra / nop landing is qualified for a sparse stop."""
+    if sparse and page[:8] != bytes.fromhex("0800e00300000000"):
+        raise RuntimeError("Unicorn MIPS sparse return can fault on an empty page. "
+                           "Require a bounded jr ra / nop sentinel before execution")
+
+
 def execute(image, entry, *, args=(), ram=(), data=(), reads=(), stops=(RETURN,),
-            stack=STACK, limit=100000, timeout_ms=1000, saved=None, io=(), service_state=False):
+            stack=STACK, limit=100000, timeout_ms=1000, saved=None, io=(), service_state=False,
+            payload_delay=False):
     """Fresh machine per call. No writable code, implicit device values or host calls."""
     import unicorn as uc
     from unicorn import mips_const as reg
@@ -112,6 +140,11 @@ def execute(image, entry, *, args=(), ram=(), data=(), reads=(), stops=(RETURN,)
     check(stops and entry not in stops and not entry % 4 and all(s % 4 == 0 for s in stops),
           "Distinct aligned entry and stop required")
     image.offset(entry, 4)
+    if payload_delay:
+        check(entry == 0x801cd754 and tuple(args) == (0xa05d0400, 0x802d359c)
+              and tuple(stops) == (RETURN,) and APP in image.layout and not io,
+              "Delay substitution is limited to the SU-525 payload control")
+        stops = (*stops, 0x8016e6bc)
     for stop in stops:
         if stop != RETURN:
             image.offset(stop, 4)
@@ -202,13 +235,9 @@ def execute(image, entry, *, args=(), ram=(), data=(), reads=(), stops=(RETURN,)
 
     # Unicorn 2.1.4 may repeat the branch target when a write hook sees a delay-slot
     # store. Validate MIPS III memory operands before execution without data hooks.
-    widths = {0x1a: 8, 0x1b: 8, 0x20: 1, 0x21: 2, 0x22: 4, 0x23: 4,
-              0x24: 1, 0x25: 2, 0x26: 4, 0x27: 4, 0x28: 1, 0x29: 2,
-              0x2a: 4, 0x2b: 4, 0x2c: 8, 0x2d: 8, 0x2e: 4, 0x30: 4,
-              0x31: 4, 0x34: 8, 0x35: 8, 0x37: 8, 0x38: 4, 0x39: 4,
-              0x3c: 8, 0x3d: 8, 0x3f: 8}
-
+    widths = MEMORY_WIDTHS
     delay = None
+    workarounds = {}
 
     def instruction(machine, address, size, user):
         nonlocal steps, reached, delay
@@ -234,6 +263,10 @@ def execute(image, entry, *, args=(), ram=(), data=(), reads=(), stops=(RETURN,)
             delay = pc+4
         # A first access in a virtual-TLB delay slot can also duplicate the
         # branch target. Every delay slot in the supported selector is a NOP.
+        if in_slot and opcode in widths and (0x28 <= opcode <= 0x2e or opcode >= 0x38):
+            # This private CPU installs only instruction and TLB hooks below.
+            guard_delay_store(virtual=bool(io), write_hook=False)
+            workarounds["MIPS delay-slot store"] = "direct MMU, instruction audit without data hooks"
         check(not (io and in_slot and word), "Unexpected bootstrap delay slot")
         if opcode not in widths:
             check(opcode < 0x20 and opcode not in (0x10, 0x12, 0x13, 0x1c, 0x1d, 0x1e, 0x1f),
@@ -265,10 +298,30 @@ def execute(image, entry, *, args=(), ram=(), data=(), reads=(), stops=(RETURN,)
     cpu.hook_add(uc.UC_HOOK_CODE, instruction)
     # A mapped, non-executed sentinel is necessary for the before-instruction stop.
     region(physical(RETURN), physical(RETURN)+4096, uc.UC_PROT_READ | uc.UC_PROT_EXEC)
+    # Keep the global hook and also bound the landing page. Audit the bytes
+    # before execution so a later switch to a sparse stop cannot reintroduce
+    # the zero-page failure.
+    cpu.mem_write(physical(RETURN), struct.pack("<II", 0x03e00008, 0))
+    guard_return(cpu.mem_read(physical(RETURN), 8), sparse=True)
     try:
         cpu.emu_start(signed_va(entry), 0, timeout=timeout_ms*1000)
-        check(reached is not None and cpu.reg_read(reg.UC_MIPS_REG_PC) == signed_va(reached),
-              "Expected stop not reached (timeout or exception)")
+        check(reached is not None, "Expected stop not reached (timeout or exception)")
+        guard_stop(signed_va(reached), cpu.reg_read(reg.UC_MIPS_REG_PC))
+        if payload_delay:
+            check(reached == 0x8016e6bc and cpu.reg_read(reg.UC_MIPS_REG_A0) == 1
+                  and cpu.reg_read(reg.UC_MIPS_REG_RA) == signed_va(0x801cd7bc)
+                  and cpu.mem_read(physical(0x802d359c)+128, 4) == struct.pack("<I", 32),
+                  "Unexpected payload delay caller, size or argument")
+            workarounds["MIPS stale stop PC"] = "explicit checked task-delay stop and native return"
+            reached = None
+            cpu.emu_start(signed_va(0x801cd7bc), 0, timeout=timeout_ms*1000)
+            check(reached == RETURN and cpu.reg_read(reg.UC_MIPS_REG_SP) == signed_va(stack),
+                  "Payload checker did not restore its frame")
+            guard_stop(signed_va(RETURN), cpu.reg_read(reg.UC_MIPS_REG_PC))
+        if reached == RETURN:
+            workarounds["MIPS sparse return"] = "bounded jr ra / nop, global hook, return hit and PC readback"
+        else:
+            workarounds["MIPS stale stop PC"] = "explicit instruction hook and PC readback instead of raw until"
         check(not device, "Unconsumed peripheral transfers")
     except (uc.UcError, ValueError) as error:
         raise RuntimeError(f"F810 stopped at {cpu.reg_read(reg.UC_MIPS_REG_PC):#x}: {error}, "
@@ -277,7 +330,9 @@ def execute(image, entry, *, args=(), ram=(), data=(), reads=(), stops=(RETURN,)
     return dict(entry=hex(entry), stop=hex(reached), instructions=steps, recent=list(trail),
                 registers={k.lower(): hex(cpu.reg_read(getattr(reg, "UC_MIPS_REG_"+k))) for k in names},
                 readback=[cpu.mem_read(physical(a), n).hex() for a, n in reads],
-                transfers=transfers, unicorn=uc.__version__)
+                transfers=transfers, unicorn=uc.__version__,
+                **({"substitutions": ["one task delay at 0x8016e6bc"]} if payload_delay else {}),
+                **({"workarounds": workarounds} if workarounds else {}))
 
 
 def controls(image):

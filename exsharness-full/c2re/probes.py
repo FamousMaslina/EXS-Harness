@@ -73,6 +73,22 @@ def window_depth_probes():
     return results
 
 
+def late_hook_probe():
+    from unicorn import UC_HOOK_BLOCK
+    cpu = machine([0x81C3E008, 0x90022001])
+    cpu.reg_write(r.UC_SPARC_REG_O7, END - 8)
+    run_native_to_nop(cpu, BASE, END)
+    seen = []
+    handle = cpu.hook_add(UC_HOOK_BLOCK, lambda _, pc, *_args: seen.append(pc),
+                          begin=BASE, end=BASE)
+    run_native_to_nop(cpu, BASE, END)
+    cpu.hook_del(handle)
+    run_native_to_nop(cpu, BASE, END)
+    if seen != [BASE] or cpu.reg_read(r.UC_SPARC_REG_O0) != 3:
+        raise ExecutionError("SPARC late execution hook: observer or delayed increment mismatch")
+    return cpu.workarounds
+
+
 def run_probes():
     nop = 0x01000000
     cases = [
@@ -113,6 +129,7 @@ def run_probes():
             "cpu_model": "FUJITSU_MB86904 (Unicorn model 0), not MB86833",
             "observations": observations,
             "window_depth_controls": windows,
+            "workarounds": late_hook_probe(),
             "alignment_policy": "Abort on observed unaligned guest data access. Discard CPU state after failure.",
             "unvalidated": ["guest alignment trap delivery", "MB86833 ASIs", "WIM/overflow/underflow", "interrupts", "cache", "ASIC", "physical memory decode"]}
 

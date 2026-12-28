@@ -9,6 +9,7 @@ import shutil
 import signal
 import subprocess
 import sys
+import tempfile
 import time
 from uuid import uuid4
 
@@ -28,21 +29,35 @@ def write_json(path, value):
 
 
 def source_hashes():
-    paths = [Path(__file__), HARNESS / "VERSION", HARNESS / "ghidra/C2ReExport.java"]
+    paths = [Path(__file__).resolve(), HARNESS / "VERSION", HARNESS / "ghidra/C2ReExport.java"]
     paths += [p for p in (ROOT / "scripts/re_tools.py", ROOT / "scripts/c2re/__init__.py",
                           ROOT / "scripts/inspect_c2_firmware.py") if p.is_file()]
     paths += sorted((HARNESS / "c2re").glob("*.py"))
     paths += sorted((HARNESS / "c2re").glob("*.ps1"))
     paths += sorted((ROOT / "scripts").glob("emulate_c2_*.py"))
-    return {os.path.relpath(p, ROOT): sha256(p.read_bytes()).hexdigest() for p in paths}
+    sources = {}
+    for path in paths:
+        try:
+            key = os.path.relpath(path, ROOT)
+        except ValueError:
+            # A separately installed harness can live on another Windows volume.
+            key = str(path)
+        sources[key] = sha256(path.read_bytes()).hexdigest()
+    return sources
 
 
-def run_process(argv, out, stem, report, *, timeout=120, env=None):
+def run_process(argv, out, stem, report, *, timeout=120, env=None,
+                ready_file=None, startup_timeout=10):
     """Capture full logs, bound wall time, terminate the owned process tree."""
     log = out / (stem + ".log")
     started = time.monotonic()
     event = {"argv": [str(a) for a in argv], "cwd": str(ROOT),
              "timeout_seconds": timeout, "log": log.name}
+    if ready_file is not None:
+        import math
+        if not math.isfinite(startup_timeout) or startup_timeout <= 0 or ready_file.exists():
+            raise ValueError("A fresh readiness marker and finite positive startup budget are required")
+        event["startup_timeout_seconds"] = startup_timeout
     executable = Path(argv[0])
     if executable.is_file():
         event["executable_sha256"] = sha256(executable.read_bytes()).hexdigest()
@@ -60,9 +75,23 @@ def run_process(argv, out, stem, report, *, timeout=120, env=None):
             try:
                 if job:
                     job.assign(process)
+                if ready_file is not None:
+                    deadline = time.monotonic() + startup_timeout
+                    while not ready_file.is_file():
+                        if process.poll() is not None:
+                            break
+                        if time.monotonic() >= deadline:
+                            event["startup_timed_out"] = True
+                            raise subprocess.TimeoutExpired(argv, startup_timeout)
+                        time.sleep(0.01)
+                    if ready_file.is_file():
+                        event["ready_seconds"] = round(time.monotonic() - started, 3)
+                    else:
+                        event["exited_before_ready"] = True
                 process.wait(timeout=timeout)
             except subprocess.TimeoutExpired:
-                event["timed_out"] = True
+                if not event.get("startup_timed_out"):
+                    event["timed_out"] = True
                 if job:
                     job.terminate()
                 else:
@@ -77,6 +106,9 @@ def run_process(argv, out, stem, report, *, timeout=120, env=None):
                 job.close()
         event["returncode"] = process.returncode
         event["elapsed_seconds"] = round(time.monotonic() - started, 3)
+    if event.get("startup_timed_out") or event.get("exited_before_ready"):
+        raise RuntimeError(f"{stem} failed before readiness (exit={process.returncode}, "
+                           f"startup timeout={event.get('startup_timed_out', False)}); {log}")
     if event.get("timed_out") or process.returncode:
         raise RuntimeError(f"{stem} failed (exit={process.returncode}, timeout={event.get('timed_out', False)}); {log}")
     return log.read_text(encoding="utf-8", errors="replace")
@@ -120,8 +152,11 @@ def verify(_args, _out, report):
 
 
 def probes(out, report):
+    # A UNC checkout also loads test modules and large stock fixtures over SMB.
+    # Keep a finite process-tree limit independent of the CPU probe budget.
+    discovery_timeout = 180 if is_unc(ROOT) or is_unc(HARNESS) else 60
     run_process([sys.executable, "-B", "-m", "unittest", "discover", "-s", HARNESS / "c2re", "-p", "test_*.py", "-v"],
-                out, "contract-tests", report, timeout=60)
+                out, "contract-tests", report, timeout=discovery_timeout)
     text = run_process([sys.executable, "-B", HARNESS / "c2re/probes.py"], out, "native-probes", report, timeout=30)
     result = json.loads(text)
     if not result["contract_passed"]:
@@ -142,7 +177,8 @@ def integration(args, out, report):
     report["coverage"] = {"single_cpu_storage": report["storage_context"]["single_cpu_supported"],
                           "MCU_firmware": False, "physical_uptime": False}
     if getattr(args, "require_single_cpu", False) and not report["storage_context"]["single_cpu_supported"]:
-        raise RuntimeError("Single-CPU raw wrapper is unsupported; see storage_context and window_depth_controls")
+        raise RuntimeError("SPARC single-CPU storage: raw wrapper unsupported at 0x20170 "
+                           "(register-window corruption). See storage_context and window_depth_controls")
 
 
 def exspark(args, out, report):
@@ -289,6 +325,41 @@ def camera(args, out, report):
     scenario(args, out, report, module="camera_checks", mode="both")
 
 
+def is_unc(path):
+    # Resolved Windows paths include mapped drives and extended UNC names.
+    drive = path.drive.lower()
+    return drive.startswith("\\\\?\\unc\\") or (
+        drive.startswith("\\\\") and not drive.startswith(("\\\\?\\", "\\\\.\\")))
+
+
+def decode_prefix(raw, data, start, out, stem, report):
+    """Keep the original range in the report directory even on decoder failure."""
+    raw.write_bytes(data)
+
+    def decode(path):
+        return run_process([BCC / "sparc-gaisler-elf-objdump.exe", "-D", "-b", "binary",
+                            "-m", "sparc:sparclite", "-EB", f"--adjust-vma={start:#x}", path],
+                           out, stem, report, timeout=30)
+
+    if not is_unc(raw):
+        return decode(raw)
+    local = Path(tempfile.gettempdir()).resolve()
+    if is_unc(local):
+        raise ValueError("SPARClite objdump requires a local TEMP directory for UNC input")
+    stream = tempfile.NamedTemporaryFile(dir=local, suffix=".bin", delete=False)
+    staged = Path(stream.name)
+    try:
+        with stream:
+            stream.write(data)
+        if staged.read_bytes() != data or raw.read_bytes() != data:
+            raise RuntimeError("Staged objdump input differs from firmware range")
+        report.setdefault("staged_inputs", {})[stem] = {
+            "artifact": raw.name, "sha256": sha256(data).hexdigest()}
+        return decode(staged)
+    finally:
+        staged.unlink()
+
+
 def disasm(args, out, report):
     fw = selected(args)
     if args.start & 3 or args.size & 3 or not 0 < args.size <= 0x10000:
@@ -299,9 +370,7 @@ def disasm(args, out, report):
                        "payload_offset": hex(fw.offset(args.start, args.size)),
                        "package_offset": hex(fw.offset(args.start, args.size, package=True))}
     raw = out / "range.bin"
-    raw.write_bytes(data)
-    assembly = run_process([BCC / "sparc-gaisler-elf-objdump.exe", "-D", "-b", "binary", "-m", "sparc:sparclite", "-EB",
-                            f"--adjust-vma={args.start:#x}", raw], out, "objdump", report, timeout=30)
+    assembly = decode_prefix(raw, data, args.start, out, "objdump", report)
     (out / "range.asm").write_text(assembly, encoding="utf-8")
 
 
@@ -365,9 +434,7 @@ def ghidra(args, out, report):
             # complete control flow still requires the analyst to choose ranges.
             size = min(64, (len(fw.payload) - (entry - fw.base)) & ~3)
             raw = out / f"{entry:08x}.bin"
-            raw.write_bytes(fw.read(entry, size))
-            run_process([BCC / "sparc-gaisler-elf-objdump.exe", "-D", "-b", "binary", "-m", "sparc:sparclite", "-EB",
-                         f"--adjust-vma={entry:#x}", raw], out, f"{entry:08x}.objdump", report, timeout=30)
+            decode_prefix(raw, fw.read(entry, size), entry, out, f"{entry:08x}.objdump", report)
     finally:
         lock.unlink()
 

@@ -33,9 +33,13 @@ class ProcessTests(unittest.TestCase):
 
     def test_wall_timeout_is_failure(self):
         report = {}
+        ready = self.out / "child-ready"
+        child = (f"import time; print('started'); open({str(ready)!r},'x').close(); "
+                 "time.sleep(60)")
         with self.assertRaises(RuntimeError):
-            run_process([sys.executable, "-u", "-c", "import time; print('started'); time.sleep(60)"],
-                        self.out, "timeout", report, timeout=0.1)
+            run_process([sys.executable, "-u", "-c", child], self.out, "timeout", report,
+                        timeout=0.1, ready_file=ready, startup_timeout=10)
+        self.assertIn("ready_seconds", report["processes"][0])
         self.assertTrue(report["processes"][0]["timed_out"])
         self.assertIn("started", (self.out / "timeout.log").read_text())
 
@@ -46,9 +50,13 @@ class ProcessTests(unittest.TestCase):
                  f"time.sleep(1.5); Path({str(late)!r}).write_text('survived')")
         parent = (f"import subprocess,sys,time; subprocess.Popen([sys.executable,'-c',{child!r}]); "
                   "print('spawned',flush=True); time.sleep(60)")
+        report = {}
         with self.assertRaises(RuntimeError):
-            run_process([sys.executable, "-u", "-c", parent], self.out, "tree", {}, timeout=0.6)
+            run_process([sys.executable, "-u", "-c", parent], self.out, "tree", report,
+                        timeout=0.6, ready_file=ready, startup_timeout=10)
         self.assertTrue(ready.is_file(), "Descendant did not start; cannot validate cleanup")
+        self.assertTrue(report["processes"][0]["timed_out"])
+        self.assertIn("ready_seconds", report["processes"][0])
         time.sleep(1.1)
         self.assertFalse(late.exists(), "Descendant survived the owned process-tree timeout")
 

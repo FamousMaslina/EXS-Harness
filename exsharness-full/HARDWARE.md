@@ -1,4 +1,10 @@
-# Full V3.7 hardware coverage
+# Full V3.8 hardware coverage
+
+The [additional controls](FIXTURES.md) use synthetic device responses.
+The C-720UZ queue schedule and paired planes, SU-525 flash command
+sink and ISO register mirror, and Nikon RAM relocation and command
+recorder have separate evidence boundaries. No new physical timing,
+DMA, flash geometry or motor limits are established.
 
 ## Fujifilm FinePix F810
 
@@ -84,7 +90,7 @@ NativeBlocks intercepts only the two listed helpers at checked call sites and re
 
 ## GUI rendering
 
-The `gui` command starts at the update notice with state 2. A V3.5 run initializes RAM from the zero/copy records, uses strict memory access checks and compares all framebuffer bytes to the reference digest in `c2re/gui.py`. The original reference buffers were independently composed from glyph data and positions. The two Olympus builds give the same framebuffer. The C-2 stores 460 by 240 slots, five three-bit indices per halfword, with a 184-byte stride. Nikon stores 384 by 240 slots, eight four-bit indices per word, with a 192-byte stride. Both are software layouts.
+The `gui` command starts at the update notice with state 2. A V3.8 run initializes RAM from the zero/copy records, uses strict memory access checks and compares all framebuffer bytes to the reference digest in `c2re/gui.py`. The original reference buffers were independently composed from glyph data and positions. The two Olympus builds give the same framebuffer. The C-2 stores 460 by 240 slots, five three-bit indices per halfword, with a 184-byte stride. Nikon stores 384 by 240 slots, eight four-bit indices per word, with a 192-byte stride. Both are software layouts.
 
 | Image | UI entry | RAM records | Helpers returning zero |
 |---|---|---|---|

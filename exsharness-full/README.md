@@ -1,4 +1,6 @@
-# EXS-Harness Full V3.7
+# EXS-Harness Full V3.8
+
+[Release notes](../CHANGELOG.md) · [Offline tests and CPU safeguards](FIXTURES.md)
 
 **Fujifilm FinePix F810** adds little-endian MIPS execution, disassembly,
 native ISO label and key lookups, and a negative test for the xD update header.
