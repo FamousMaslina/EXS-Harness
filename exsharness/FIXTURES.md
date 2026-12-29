@@ -1,5 +1,7 @@
 # Offline controls and fixture guide
 
+[Konica Minolta DiMAGE Z2](Z2.md) adds an ARM little-endian profile with checked application inputs and bounded routines.
+
 Run these optional tests from the project root with assertions enabled. Supply the original [camera packages](CAMERAS.md) first. F810 checks use `fw/f810/SU525.bin`. Keep output files outside both editions and run each script directly so its process watchdog applies.
 
 ~~~powershell
@@ -29,3 +31,7 @@ Use load_firmware("global") or load_firmware("japan"). C1 covers synthetic ancho
 The original controls set remains at 13. F1 covers f810_extra.automation, payload and identity. The optional 32-byte RAM checksum fixture admits a single checked task-delay substitution. F7 checks four sensitivity transitions. These use the SU-525 image and no transport.
 
 [Validation, external inputs and limits](../VALIDATION.md) · [Joint release notes](../CHANGELOG.md)
+
+## Additional checks in this release
+
+Extended Windows drive and UNC paths share output protection. The disassembler rechecks both copies after decoding. A late readiness observation fails the startup budget. See [Z2 commands](Z2.md) for the new ARM controls.

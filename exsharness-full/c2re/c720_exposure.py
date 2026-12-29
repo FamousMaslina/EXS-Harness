@@ -129,6 +129,45 @@ class Exposure:
 
     def trial(self, sv, zoom=1, av=768, tv=1536):
         """Synthetic M exposure. Host acknowledges 0x300 before the 0x301 builder."""
+        return self._trial(sv, zoom, av, tv, None)
+
+    def serial(self, sv, zoom=1, av=768, tv=1536):
+        """Run type 7 against the recorded I/O contract, with scripted status reads."""
+        import json
+        from hashlib import sha256
+        from .firmware import ROOT
+
+        if type(sv) is not int or sv not in (947, 1194):
+            raise ValueError("Only the ISO 50 and 100 reference traces are qualified")
+        raw = (ROOT / "analysis/c720uz-fast/results.json").read_bytes()
+        if sha256(raw).hexdigest() != "f9862bb673c8cf05afb63ec1474f0adc6a5fb67cb4c1f64edec2f5e50d42c7ff":
+            raise ValueError("Unrecognized USER 1.030 serial reference")
+        trace = next(row["io"] for row in json.loads(raw)["gains"] if row["sv"] == sv)
+        expected = [(pc, {"R": "read", "W": "write"}[op], addr, 4, value)
+                    for pc, op, addr, value in trace]
+        return self._trial(sv, zoom, av, tv, expected)
+
+    def meter(self, sv, mode, bv=1500):
+        """Native PASM solver, synthetic fixed zoom and scene, no flash."""
+        if (type(sv) is not int or sv not in (947, 1194) or mode not in tuple("PASM")
+                or type(bv) is not int or bv not in (0, 1500)):
+            raise ValueError("Outside paired USER 1.030 metering controls")
+        t = _Session(self.image, self.defaults)
+        a = BASE + 0x800
+        put = t.bus.put
+        put(a + 5, bytes(["PASM".index(mode)]))
+        put(a + 12, b"\x01")
+        put(a + 30, struct.pack("<h", bv))
+        put(word(2403), struct.pack("<I", 2))
+        put(a + 96, struct.pack("<hhhh", 1536, sv, 768, 0))
+        for i in range(4):
+            put(word(4319 + i), struct.pack("<I", a + 96 + 2 * i))
+        t.call(0x6F4A8, a + 16)
+        assert t.bus.access(0, a + 18, 2) == sv
+        t.segment(0x4005296C, a)
+        return struct.unpack("<hhh", t.bus.read(a + 50, 6))
+
+    def _trial(self, sv, zoom, av, tv, expected):
         if (
             any(type(x) is not int for x in (sv, zoom, av, tv))
             or not 1 <= zoom <= 46
@@ -214,7 +253,7 @@ class Exposure:
         assert (mem(0, packed + 2, 2) & 1023) == code
         # Use the same numeric lookup as the EXIF field and the live text formatter.
         result = t.segment(0x40066BA4, chosen).a
-        return dict(
+        row = dict(
             sv=sv,
             applied=chosen,
             tv=tv,
@@ -229,3 +268,16 @@ class Exposure:
             other=alt,
             divisions=t.divisions,
         )
+        if expected is not None:
+            from .c720_board import Script
+            bus_script = Script([(op, int(addr, 16), size, val)
+                                 for _, op, addr, size, val in expected])
+            b.device = bus_script
+            try:
+                t.segment(0x4009DC54, desc, 0x4009DC7F)
+            finally:
+                b.device = None
+            if bus_script.log != expected:
+                raise RuntimeError("Serial driver diverged from the reviewed PC and transfer sequence")
+            row["io"] = bus_script.log
+        return row

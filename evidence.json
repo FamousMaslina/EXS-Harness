@@ -2,19 +2,19 @@
   "date": "2026-12-29",
   "source": {
     "standard": {
-      "version": "1.8",
-      "development_manifest_sha256": "7ca87ee425dfd20264566b6b753c9833694a4c7643228385a76dab9e9aa6ae8c",
-      "public_manifest_sha256": "a4a0909d4bcca5d94abdfa01c2fc3adf7eda829470c3a7df5ca57512179904d7"
+      "version": "1.9",
+      "development_manifest_sha256": "274638c971694ec94c91bd99bf894ac4b98b8f3e8823192ac4d3372eca784e9e",
+      "public_manifest_sha256": "ce06e3c9ea808e400aadf780c8d85219a06e02337cac6b1b19ead7f127690037"
     },
     "full": {
-      "version": "3.8",
-      "development_manifest_sha256": "c19df9007e3aa8a5f37d4034bbbcbc0f50f5c7efa35f58cba126b840662b084b",
-      "public_manifest_sha256": "982895174a9221bfb5dc3446ff71771b4bcf598706337272e120b135f896bcac"
+      "version": "3.9",
+      "development_manifest_sha256": "1a3fb747802bcede2cfd89c3f1963810307072a297c0f1139efa0eff5a2e9e7c",
+      "public_manifest_sha256": "48db1d6724bcec6efe682f1df0366e66d51b235e87acf130d0664d3a9aece1fd"
     }
   },
   "tests": {
-    "standard": 112,
-    "full": 178
+    "standard": 120,
+    "full": 186
   },
   "stock": {
     "global": {
@@ -96,7 +96,17 @@
     "full": 1
   },
   "development_opt_in_passes": {
-    "standard": 16,
-    "full": 85
+    "standard": 22,
+    "full": 112
+  },
+  "z2": {
+    "cpu": "ARM LE",
+    "model": "SX745",
+    "stock_still": 12,
+    "movie": 8,
+    "selectors": 5,
+    "simulated_media_cases": 69,
+    "reset_cases": 14,
+    "physical_recovery": false
   }
 }

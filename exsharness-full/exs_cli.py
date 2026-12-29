@@ -28,6 +28,16 @@ def write_json(path, value):
     path.write_text(json.dumps(value, indent=2) + "\n", encoding="utf-8")
 
 
+def path_identity(path):
+    """Compare resolved Windows aliases without rewriting paths used for I/O."""
+    drive = path.drive.lower()
+    if drive.startswith("\\\\?\\unc\\"):
+        return type(path)("\\\\" + str(path)[8:])
+    if len(drive) == 6 and drive.startswith(("\\\\?\\", "\\\\.\\")) and drive[5] == ":":
+        return type(path)(str(path)[4:])
+    return path
+
+
 def source_hashes():
     paths = [Path(__file__).resolve(), HARNESS / "VERSION", HARNESS / "ghidra/C2ReExport.java"]
     paths += [p for p in (ROOT / "scripts/re_tools.py", ROOT / "scripts/c2re/__init__.py",
@@ -38,10 +48,10 @@ def source_hashes():
     sources = {}
     for path in paths:
         try:
-            key = os.path.relpath(path, ROOT)
+            key = os.path.relpath(path_identity(path), path_identity(ROOT))
         except ValueError:
             # A separately installed harness can live on another Windows volume.
-            key = str(path)
+            key = str(path_identity(path))
         sources[key] = sha256(path.read_bytes()).hexdigest()
     return sources
 
@@ -77,17 +87,19 @@ def run_process(argv, out, stem, report, *, timeout=120, env=None,
                     job.assign(process)
                 if ready_file is not None:
                     deadline = time.monotonic() + startup_timeout
-                    while not ready_file.is_file():
-                        if process.poll() is not None:
-                            break
-                        if time.monotonic() >= deadline:
+                    while True:
+                        ready = ready_file.is_file()
+                        observed = time.monotonic()
+                        if observed >= deadline:
                             event["startup_timed_out"] = True
                             raise subprocess.TimeoutExpired(argv, startup_timeout)
-                        time.sleep(0.01)
-                    if ready_file.is_file():
-                        event["ready_seconds"] = round(time.monotonic() - started, 3)
-                    else:
-                        event["exited_before_ready"] = True
+                        if ready:
+                            event["ready_seconds"] = round(observed - started, 3)
+                            break
+                        if process.poll() is not None:
+                            event["exited_before_ready"] = True
+                            break
+                        time.sleep(min(0.01, deadline - observed))
                 process.wait(timeout=timeout)
             except subprocess.TimeoutExpired:
                 if not event.get("startup_timed_out"):
@@ -355,7 +367,10 @@ def decode_prefix(raw, data, start, out, stem, report):
             raise RuntimeError("Staged objdump input differs from firmware range")
         report.setdefault("staged_inputs", {})[stem] = {
             "artifact": raw.name, "sha256": sha256(data).hexdigest()}
-        return decode(staged)
+        listing = decode(staged)
+        if staged.read_bytes() != data or raw.read_bytes() != data:
+            raise RuntimeError("Decoder input changed during objdump")
+        return listing
     finally:
         staged.unlink()
 
@@ -445,6 +460,8 @@ def main(argv=None):
     parser.add_argument("--out", type=Path, help="New artifact directory; existing paths are rejected")
     sub = parser.add_subparsers(dest="command", required=True)
     targets.add_commands(sub)
+    sub.add_parser("z2-boot", help="Private Z2 readback, reset and read-only boot fragments")
+    sub.add_parser("z2-media", help="Private Z2 playback, synthetic FAT16 and RAW controls")
     from c2re import c720_cli, f810_cli
     c720_cli.commands(sub, True)
     sub.add_parser("verify", help="Read-only verification of the frozen harness folder")
@@ -508,7 +525,7 @@ def main(argv=None):
         parser.error("Do not use -O: existing research scripts use assertions")
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     out = (args.out or ROOT / "tmp/exsharness-full/runs" / f"{stamp}-{args.command}-{uuid4().hex[:8]}").resolve()
-    if any(out.is_relative_to(p) for p in (HARNESS, ROOT / "exsharness")):
+    if any(path_identity(out).is_relative_to(path_identity(p)) for p in (HARNESS, ROOT / "exsharness")):
         parser.error("Choose an output directory outside the frozen harness")
     out.mkdir(parents=True, exist_ok=False)
     report = {"schema": 1, "harness": {"name": NAME, "version": VERSION, "path": str(HARNESS), "baseline": "EXS-Harness 1.3"},
@@ -520,7 +537,13 @@ def main(argv=None):
                              "module": unicorn.__file__}
     started = time.monotonic()
     try:
-        if getattr(args, "region", None) == "f810":
+        if args.command in ("z2-media", "z2-boot"):
+            from c2re import z2_cli
+            z2_cli.fixture(args.command, out, report, run_process)
+        elif getattr(args, "region", None) == "z2":
+            from c2re import z2_cli
+            z2_cli.dispatch(args, out, report, run_process)
+        elif getattr(args, "region", None) == "f810":
             f810_cli.dispatch(args, out, report, run_process, HARNESS, True)
         elif getattr(args, "region", None) == "c720uz":
             c720_cli.dispatch(args, out, report, run_process, HARNESS, True)

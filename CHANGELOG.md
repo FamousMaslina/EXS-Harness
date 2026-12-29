@@ -1,6 +1,63 @@
 # EXS-Harness update log
 
-[README](README.md) · [Camera changes](#camera-changes) · [CPU safeguards](#cpu-safeguards) · [Validation](#validation) · [Compatibility](#research-compatibility)
+## Standard 1.9 and Full 3.9
+
+**29 December 2026** · [Z2 commands](exsharness-full/Z2.md) · [Test requirements](VALIDATION.md)
+
+### DiMAGE Z2 joins the camera list
+
+The Konica Minolta DiMAGE Z2 is the sixth camera and the first ARM target in EXS-Harness. Both editions identify three exact SX745 applications and run the still-image selection code. The loader checks the complete file hash as well as the header, payload length and sum. A changed image with the same sum is rejected.
+
+| Input | What the guest did |
+|---|---|
+| Stock v745-79 | Selected the RAW branch when the service field was 0x123. |
+| tester13 and EXS-Z2 V0.1 | Selected that branch at quality 1, corresponding to the Economy setting in this fixture. |
+| Stock, forced fast movie mode | Size code 28 produced 160×120 in setup, 800×600 in the descriptor and 1136×576 in the selected monitor path. The conflicting dimensions rule out treating the 30 fps field alone as a working movie mode. |
+
+Run `python -B exsharness/exs_cli.py routines --camera z2` with the original archive available. Inspect `z2.still`, `z2.movie` and `z2.selector_fps_interval` in the resulting JSON. The stock run covers 12 still selections, eight size and rate combinations and five timing selectors.
+
+### Coming soon to mainline EXSpark
+
+The Z2 is getting ready to join [EXSpark](https://github.com/FamousMaslina/EXSpark). In a separate camera test, the experimental V0.1 build produced four Eco+RAW pairs. All four decoded successfully. This release brings the Z2 to the harness. Camera firmware will follow separately.
+
+### Full 3.9 experiments
+
+**Z2 playback and storage.** The new `z2-media` command runs the original file routines against an in-memory FAT16 volume. V0.1 displayed CHECK CARD and made zero sector writes when FAT entry 1 was 0x7FFF. With 0xFFFF it completed the simulated readback and receipt. The 69 cases cover startup, repeated requests, write and close failures, both RAW buffer paths and parser rejection. Both successful saves reproduced the same 5,869,568-byte injected sample.
+
+**Z2 boot fragments.** The new `z2-boot` command replays 14 reset decisions from one post-installation readback. The selector checks two application words and an input bit. The completion marker alone did not choose the destination. Three startup copies, seven controller events, USB descriptors, two high-region records and factory file staging were checked independently. Execution stops before either programming worker. Physical recovery remains unverified. These two Full commands require additional research inputs.
+
+**Olympus C-720 Ultra Zoom.** The USER 1.030 replay follows eight shutter paths. It preserves the repeated request 12 and retains the most recent request and reply timestamps for each stage. The B3 label tests interrupt drawing on either display plane and check that warning pixels survive. The low-gain experiment traces all 29 driver accesses at each setting. The two inputs produced gain codes 91 and 290. Changing the requested sensitivity from 100 to 50 shifted shutter speed or aperture by 247/256 EV in the unclipped metering controls. Manual exposure held both constant. These are command and metering results. Sensor sensitivity and highlight response still need measurement.
+
+**Fujifilm FinePix F810.** Optional instruction auditing checks guest fetches and effective addresses during bounded xD runs. Tests compare all 135 descriptors, follow the missing-file path, exercise cached and uncached aliases, and reject five invalid accesses. The long payload loops and boot copier retain their existing sparse checks. The final 192 KiB of NOR remain outside the simulated programming range.
+
+### Windows fixes in both editions
+
+- Equivalent extended and ordinary drive and UNC paths now resolve to the same source identity. An alternate spelling can no longer bypass the output guard for either edition.
+- The launcher compares both the retained and staged inputs after objdump returns. A changed file invalidates the listing even if the decoder exited successfully.
+- A readiness lookup that finishes after the startup deadline is reported as a startup timeout. The execution budget stays separate. Live SMB and remote Ghidra verification are pending.
+
+### Regression results
+
+| Development edition | Contract passes | Expected failures | Additional opt-in passes |
+|---|---:|---:|---:|
+| Standard 1.9 | 120 | 0 | 22 |
+| Full 3.9 | 185 | 1 | 112 |
+
+All 34 compared binary artifacts matched the prior release. The C-2 single-CPU storage wrapper still loses its caller frame. Strict integration deliberately exits 1. Both Nikon playback controls recovered their reference JPEG after 1,265 native sector reads each. FAT browsing and JPEG decoding remain host operations.
+
+### Compatibility and remaining limits
+
+Existing commands and result fields remain available. The C-720UZ service profile still defaults to USER 1.036. Ten archived ST20 conditional-jump replays matched on the reviewed Full 3.8 and 3.9 dependencies. Keep older pinned scripts with their original edition.
+
+**Mitigated.** The Unicorn delay-slot, stop, translated-block, register-window, indirect-transfer and division limitations remain. No backend patch is included.
+
+**Partially verified.** Remote Windows behavior, USB disconnect and reset, JPEG reservation under concurrent work, calibrated focus motion, LCD timing, task scheduling, complete xD auditing, F810 gesture and DMA behavior, and Nikon flash geometry require further evidence.
+
+**Blocked.** The C-2 wrapper still needs verified window handling. Full boot, physical recovery, autonomous camera services, timed sensor and card transfers, and native Nikon capture and playback remain outside the tested paths.
+
+**Not started.** None of the items in this review were left unexamined.
+
+---
 
 ## Standard 1.8 and Full 3.8
 

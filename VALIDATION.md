@@ -1,8 +1,23 @@
 # Validation and limits
 
-Standard 1.8 and Full 3.8 were tested with 64-bit Python 3.13 and Unicorn 2.1.4 on Windows. The [evidence record](evidence.json) identifies the firmware inputs by hash and lists the software framebuffer hashes and published PNGs. The two public source manifests cover the files in their individual directories. The development trees include extra internal records and have separate manifest hashes.
+Standard 1.9 and Full 3.9 were tested with 64-bit Python 3.13 and Unicorn 2.1.4 on Windows. The [evidence record](evidence.json) identifies the firmware inputs by hash and lists the software framebuffer hashes and published PNGs. The two public source manifests cover the files in their individual directories. The development trees include extra internal records and have separate manifest hashes.
 
-The [joint update log](CHANGELOG.md#validation) gives suite timings and outstanding limitations. The [Standard](exsharness/FIXTURES.md) and [Full](exsharness-full/FIXTURES.md) fixture guides describe optional checks. The 101 development checks include a C-2 profile replay with external calibration and build inputs. Its private adapter and test are excluded from this distribution. Full also includes reference-dependent C-720UZ tests whose input reports are separate.
+The [joint update log](CHANGELOG.md#regression-results) gives suite timings and outstanding limitations. The [Standard](exsharness/FIXTURES.md) and [Full](exsharness-full/FIXTURES.md) fixture guides describe optional checks. The 134 development checks include a C-2 profile replay with external calibration and build inputs. Its private adapter and test are excluded from this distribution. Full also includes reference-dependent C-720UZ tests whose input reports are separate.
+
+## Release comparison
+
+The original 290 contract results were preserved, including the expected C-2 failure. Both editions added eight Windows checks each. All 34 compared binary outputs matched. The development opt-ins increased from 101 to 134. Counts include private inputs and the separate C-2 shared-profile integration.
+
+| Suite | Previous wall time | Pre-version wall time |
+|---|---:|---:|
+| Standard | 40.705 s | 34.096 s |
+| Full | 269.603 s | 268.242 s |
+
+The final Full run took 311.135 seconds while other tests were running. With the suite running alone, the harness measured 272.858 seconds versus 269.470 seconds on the previous version. Harness times exclude startup. These single runs do not establish a performance improvement.
+
+## DiMAGE Z2
+
+Stock, tester13 and V0.1 were checked against exact application hashes. The 69 media cases used synthetic sectors. Fourteen reset decisions came from one post-install image with host-controlled inputs. No physical recovery procedure was tested. See [Z2 input requirements](exsharness-full/Z2.md).
 
 ## FinePix F810
 
@@ -43,7 +58,7 @@ identity transports have offline tests only. No physical camera was used.
 
 ## SPARC checks and combined test totals
 
-- Standard passed 112 contract tests. Full passed 177 with one expected failure. Both ran nine native RAW flag parser cases and two checksum scenarios on each of four firmware packages. The one-bit change was applied only to the staged RAM copy.
+- Standard passed 120 contract tests. Full passed 185 with one expected failure. Both ran nine native RAW flag parser cases and two checksum scenarios on each of four firmware packages. The one-bit change was applied only to the staged RAM copy.
 - Both Nikon profiles completed CompactFlash IDENTIFY, expected error handling, ready polling, sector transfer and a masked register update. Both drivers read a 633,230-byte JPEG through a fragmented FAT16 test disk. Each result matched the original JPEG byte for byte. The host supplied the disk and DMA, parsed the file system and decoded the JPEG.
 - Full ran the update-notice drawing routines from each firmware without entering the programming worker. All four software buffers matched reference hashes. The 2500 uses a host-requested grid refresh. See [the rendering and device contracts](exsharness-full/HARDWARE.md).
 - The custom Olympus menus in the gallery came from the Full EXSpark integration run with EXSpark Firmware V1.4.2 and Core V0.2.2. These previews show native drawing under controlled input and file fixtures. They illustrate a development interface and have no dependency on a live camera.

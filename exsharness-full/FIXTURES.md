@@ -1,5 +1,7 @@
 # Offline controls and fixture guide
 
+[Konica Minolta DiMAGE Z2](Z2.md) adds an ARM little-endian profile with checked application inputs and bounded routines.
+
 Run these optional tests from the project root with assertions enabled. Supply the original [camera packages](CAMERAS.md) first. F810 checks use `fw/f810/SU525.bin`. Keep output files outside both editions and run each script directly so its process watchdog applies.
 
 ~~~powershell
@@ -36,3 +38,27 @@ The original controls set remains at 13. F1 covers f810_extra.automation, payloa
 - N1 checks Nikon CompactFlash and the native software update notice. stuck_busy=True injects a host refusal after 32 busy observations. N2 runs independent relocation, command writes and argument fragments. The intentional absence of NOR status, erase geometry and program replies prevents claims of a complete updater.
 
 [Validation, external inputs and limits](../VALIDATION.md) · [Joint release notes](../CHANGELOG.md)
+
+## Additional checks in this release
+
+Extended Windows drive and UNC paths share output protection. The disassembler rechecks both copies after decoding. A late readiness observation fails the startup budget. See [Z2 commands](Z2.md) for the new ARM controls.
+
+## Additional Full controls
+
+
+Run each with the workspace interpreter and -B from the workspace root.
+The original pinned 1.030 backup and archived traces must be present.
+
+- checks/test_T6_route.py and test_T8.py exercise c720_timing.route and
+  Timing. Guest preview gating and queue buffers are native. Host replies
+  and ticks are synthetic. Repeated exchanges overwrite the previous pair.
+- checks/test_T8b.py supplies the B3 label bitmaps and simulated interruptions
+  to c720_label.Label. A changed word blocks replacement. Identical pixels
+  remain indistinguishable.
+- checks/test_T9.py covers Exposure.serial and meter. Sv 947 and 1194 select
+  codes 91 and 290 on the recorded driver path. Bv 1500 avoids the Tv floor.
+  These numbers do not establish physical sensitivity or headroom.
+- checks/test_F2_audit.py uses f810_xd.Machine and Flow with audit=True.
+  Discard faulted machines. No memory write hooks or virtual translation.
+  Keep large xD jobs isolated. The audit checks declared page spans, code
+  extents and command widths. It cannot infer individual RAM ownership.

@@ -1,25 +1,19 @@
 # EXS-Harness
-<!-- cfh-7Ygp5Z6tg03SADi7v823Y26WJxux8AQi -->
 
-**Run digital camera firmware offline, one routine at a time.** Trace a button press, read a CompactFlash sector or watch the camera draw its own menus. EXS-Harness supports five cameras across SPARC, ST20-C1 and MIPS.
+**Run digital camera firmware offline, one routine at a time.** Trace a button press, read a CompactFlash sector or watch a camera draw its own menus. EXS-Harness supports six cameras across ARM, SPARC, ST20-C1 and MIPS.
 
-[Quick start](#quick-start) · [Camera profiles](#camera-profiles) · [Examples](#examples) · [Hardware coverage](exsharness-full/HARDWARE.md) · **[Full 3.8 update log](#full-38-update-log)**
+[**Download Standard 1.9 and Full 3.9**](https://github.com/FamousMaslina/EXS-Harness/releases/tag/standard-1.9-full-3.9) · [Quick start](#quick-start) · [Camera profiles](#camera-profiles) · [Examples](#examples) · [Update log](#update-log)
 
-| Olympus C-2 · Open the Scripts menu | Scroll to the ninth entry |
-|:---:|:---:|
-| ![EXSpark Scripts with the first entry selected](assets/scripts.png) | ![Selection on UG000008.TXT after scrolling](assets/scripts-scrolled.png) |
+## DiMAGE Z2 brings ARM to EXS-Harness
 
-Full captured both frames from [EXSpark](https://github.com/FamousMaslina/EXSpark) Core V0.2.2 running in the emulator. The filenames are examples. The menu, cursor and scroll position come from the C-2 drawing buffer.
+The **Konica Minolta DiMAGE Z2** is our first ARM camera. Both editions follow the original SX745 code from the quality menu to the RAW capture decision. Full adds file operations on a simulated SD card and read-only boot experiments with separately supplied inputs.
 
-## Standard 1.8 and Full 3.8
+> [!IMPORTANT]
+> **Coming soon to mainline [EXSpark](https://github.com/FamousMaslina/EXSpark) — DiMAGE Z2.** An experimental V0.1 build produced four Eco+RAW pairs on a real Z2. All four decoded successfully.
+>
+> **And the FinePix F810?** Its place in EXSpark is still up for debate. 🙂
 
-[**Download both editions**](https://github.com/FamousMaslina/EXS-Harness/releases/tag/standard-1.8-full-3.8) · [Validation results](VALIDATION.md) · [Optional Full tests](exsharness-full/FIXTURES.md)
-
-Both editions record CPU workarounds in JSON, check for stack corruption on return and improve Windows path handling. New offline tests follow C-2 gain commands, C-720UZ autofocus, FinePix F810 controls and Nikon CompactFlash reads.
-
-**112 Standard checks passed · 177 Full checks passed · 1 expected failure.** The C-2 storage wrapper still loses its caller on a single emulated CPU.
-
-**[What’s new in Full 3.8 →](#full-38-update-log)** · [Test results and timings](CHANGELOG.md#validation) · [Known limits](CHANGELOG.md#blocked)
+[Try the Z2 profile](#try-the-z2-profile) · [Z2 experiments](exsharness-full/Z2.md) · [F810 guide](exsharness-full/F810.md) · [Full changelog](CHANGELOG.md)
 
 ## Quick start
 
@@ -42,12 +36,30 @@ python -B exsharness-full/exs_cli.py custom --firmware add.bin --entry 0 --arg 2
 
 Open the JSON report at the printed path. **Register `o0` should contain `0x2a`** (42). Use a new output directory for each run.
 
+### Try the Z2 profile
+
+Place your original Z2 1.02 archive at `DIMAGE-Z2/Z2V102.EXE`. Both editions accept the same commands.
+
+```sh
+python -B exsharness/exs_cli.py info --camera z2
+python -B exsharness/exs_cli.py routines --camera z2
+```
+
+Open `report.json` and look for the entry in `z2.movie` with `size_code` 28 and `forced` set to true. The fast setting reports 30 fps, but three parts of the firmware disagree about the frame dimensions.
+
+| Setup | Movie descriptor | Monitor path |
+|---|---|---|
+| 160 × 120 | 800 × 600 | 1136 × 576 |
+
+The replay exposes the mismatch. It cannot establish a working 800 × 600 recording mode at 30 fps. [How to read the Z2 results](exsharness-full/Z2.md)
+
 ## Camera profiles
 
-**Standard** runs and disassembles routines with explicit inputs and stop points. **Full** adds device models and screen, storage and capture experiments. Both editions check stock packages by SHA-256. Supply your own firmware, card images and optional toolchains.
+**Standard** runs selected routines with explicit inputs and stop points. **Full** adds device models and screen, storage and capture experiments. Both editions check stock packages by SHA-256. Supply your own firmware, card images and optional toolchains.
 
 | Camera | CPU | Standard | Full adds |
 |---|---|---|---|
+| [Konica Minolta DiMAGE Z2](exsharness-full/Z2.md) | ARM little endian | Identify SX745 and trace RAW selection and movie settings | Synthetic FAT16, RAW storage and read-only boot fragments |
 | [Olympus CAMEDIA C-2 / D-230](exsharness-full/CAMERAS.md#choose-a-camera) | SPARC | Global and Japan images, RAW flags, checksums, SmartMedia and NOR routines | NAND and ECC, copied flash updates, controls, capture and playback fixtures |
 | [Olympus CAMEDIA C-720 Ultra Zoom](exsharness-full/C720UZ.md) | ST20-C1 | Experimental startup memory setup, update replay and USB identity | Startup routines, SmartMedia, USB FIFO, capture packets and JPEG/Exif checks |
 | [Fujifilm FinePix F810](exsharness-full/F810.md) | MIPS TX49 subset | Key and ISO lookups, xD header rejection | Boot selection, settings, service replies, automation parser and ISO display |
@@ -56,6 +68,12 @@ Open the JSON report at the printed path. **Register `o0` should contain `0x2a`*
 A successful replay covers the selected code and supplied device responses. Complete boot, sensor-to-JPEG capture, physical LCD timing and USB flashing remain outside that evidence.
 
 ## Rendered with EXS-Harness
+
+| Olympus C-2 · Open the Scripts menu | Scroll to the ninth entry |
+|:---:|:---:|
+| ![EXSpark Scripts with the first entry selected](assets/scripts.png) | ![Selection on UG000008.TXT after scrolling](assets/scripts-scrolled.png) |
+
+Full captured both frames from [EXSpark](https://github.com/FamousMaslina/EXSpark) Core V0.2.2 running in the emulator. The filenames are examples. The menu, cursor and scroll position come from the C-2 drawing buffer.
 
 | COOLPIX 2500 · firmware 1.10 | COOLPIX 4500 · firmware 1.30 |
 |:---:|:---:|
@@ -140,22 +158,19 @@ The headless integration verifies the image range and SHA-256, exports C, assemb
 
 A taken ST20-C1 `CJ` preserves A, B and C. Versions 1.6 and 3.6 rotated them on both paths. Recheck dependent capture and display traces with 1.6.1 / 3.6.1 or later. [Full 3.7 script compatibility](CHANGELOG.md#research-compatibility)
 
-## Full 3.8 update log
+## Update log
 
-**29 December 2026**
+### Standard 1.9 and Full 3.9
 
-Full 3.8 expands offline testing across all five cameras. Some optional replays require research inputs outside the public distribution.
+**29 December 2026** · [Release notes](https://github.com/FamousMaslina/EXS-Harness/releases/tag/standard-1.9-full-3.9) · [Detailed changes](CHANGELOG.md) · [Validation](VALIDATION.md)
 
-- **Olympus C-2 / D-230** — Compare gain commands, ISO limits and SmartMedia transfers across Global and Japan firmware. Test the SDK marker, USB session and card presence independently. The EXSpark high-ISO menu replay used separate development fixtures.
-- **Olympus C-720 Ultra Zoom** — Follow autofocus through two preview pauses, stale focus scores and canceled searches. The optional USER 1.030 profile also covers manual focus, display overlays, exposure and JPEG retries. USER 1.036 remains the default.
-- **Fujifilm FinePix F810** — Replay xD confirmation screens, compare service and update version displays, and trace the Drive menu’s ISO 800 size restriction using the camera’s own F action. Calibration tests use synthetic, read-only data.
-- **Nikon COOLPIX 2500 and 4500** — Trace CompactFlash reads, test a card that stays busy and compare firmware-drawn update notices. Playback checks now cover 1,265 native sector reads per camera, with the host handling FAT and JPEG decoding.
+- **Both editions** add the first ARM profile, protect output folders against Windows path aliases, detect changed disassembly inputs and handle late startup signals correctly.
+- **DiMAGE Z2 in Full** adds 69 simulated storage cases and 14 reset decisions. The experiments stop before either flash programming routine.
+- **C-720 Ultra Zoom in Full** traces shutter requests through two preview pauses, tests interrupted focus labels and compares ISO 50 and 100 gain commands.
+- **FinePix F810 in Full** adds optional memory checks during xD initialization and missing-file handling.
 
-### Diagnostics shared with Standard 1.8
+**120 Standard checks passed · 185 Full checks passed · 1 expected failure.** All 134 development opt-in checks passed with external inputs. All 34 compared binary outputs matched the previous release.
 
-- **CPU safeguards** — JSON reports identify SPARC and MIPS workarounds. The runner stops with a named error when it detects an unsafe result. The underlying Unicorn defects remain open.
-- **Windows paths and timeouts** — Mapped drives and UNC paths use consistent file identities. Startup and execution have separate time limits. Live testing over SMB is still pending.
+The C-2 single-CPU storage wrapper still loses its caller frame. Strict mode continues to fail. The [known limitations](CHANGELOG.md#compatibility-and-remaining-limits) explain which results still depend on simulated hardware.
 
-**Full 3.8 validation** — 177 checks passed, 85 additional opt-in checks passed and all 34 compared binary outputs matched. The one expected failure is the C-2 single-CPU storage wrapper, which still loses its caller frame.
-
-[Detailed changelog](CHANGELOG.md) · [Standard guide](exsharness/CAMERAS.md) · [Full guide](exsharness-full/CAMERAS.md) · [Validation](VALIDATION.md) · [EXSpark](https://github.com/FamousMaslina/EXSpark) · [Back to top](#exs-harness)
+[Standard guide](exsharness/CAMERAS.md) · [Full hardware coverage](exsharness-full/HARDWARE.md) · [EXSpark](https://github.com/FamousMaslina/EXSpark) · [Back to top](#exs-harness)

@@ -1,7 +1,7 @@
 """Private SU-525 xD UI and update fixtures. No transport or disk image export.
 
 Only for the bounded opt-in worker. Page permissions and the NOR command
-device enforce the mapped spans. Sparse hooks do not audit each instruction.
+device enforce the mapped spans. Pass audit=True for bounded instruction checks.
 """
 
 import collections
@@ -23,6 +23,8 @@ from .f810 import (
     guard_return,
     guard_stop,
     validate,
+    MEMORY_WIDTHS,
+    contains,
 )
 
 if not __debug__:
@@ -148,7 +150,7 @@ class Flash:
 
 
 class Machine:
-    def __init__(self, image, package, initial, *, fault=False, installed=(1, 0x53)):
+    def __init__(self, image, package, initial, *, fault=False, installed=(1, 0x53), audit=False):
         validate(image.data)
         self.deadline = time.monotonic() + 110
         self.workarounds = {
@@ -163,9 +165,12 @@ class Machine:
         self.calls = collections.Counter()
         self.trace, self.progress = [], []
         self.step = self.problem = None
+        self.audit = dict(instructions=0, loads=0, stores=0) if audit else None
+        self._code, self._ram = [], []
         for name, lo, hi, offset in image.layout:
             if name in ("kernel", "application"):
                 base = physical(lo)
+                self._code.append((base, base + hi - lo))
                 cpu.mem_map(base, (hi - lo + 4095) & ~4095, 5)
                 cpu.mem_write(base, image.read(lo, hi - lo))
         for base, size in [
@@ -180,6 +185,8 @@ class Machine:
             (0x1EF0000, 0x10000),
             (physical(EXIT), 4096),
         ]:
+            if base != physical(EXIT):
+                self._ram.append((base, base + size))
             cpu.mem_map(base, size, 5 if base == physical(EXIT) else 3)
         cpu.mem_write(physical(EXIT), U32(0x03E00008) + bytes(4))
         guard_return(cpu.mem_read(physical(EXIT), 8), sparse=True)
@@ -211,6 +218,40 @@ class Machine:
             0x800E4E58,
         ]:
             cpu.hook_add(u.UC_HOOK_CODE, self.stop, begin=signed_va(addr), end=signed_va(addr))
+        if audit:
+            cpu.hook_add(u.UC_HOOK_CODE, self._instruction)
+
+    def _instruction(self, cpu, address, size, _):
+        """Check the access before the instruction. Never install a memory-write hook."""
+        pc = address & MASK
+        if size != 4 or pc & 3 or address != signed_va(pc) or not contains(self._code, physical(pc), 4):
+            raise ValueError(f"Outside the xD executable image at {pc:#x}")
+        self.audit["instructions"] += 1
+        opword = self.word(pc)
+        op = opword >> 26
+        if op not in MEMORY_WIDTHS:
+            if op >= 0x20 or op in (0x10, 0x12, 0x13, 0x1C, 0x1D, 0x1E, 0x1F):
+                raise ValueError(f"Unqualified xD instruction {opword:#x} at {pc:#x}")
+            return
+        width = MEMORY_WIDTHS[op]
+        base = cpu.reg_read(r.UC_MIPS_REG_0 + ((opword >> 21) & 31))
+        displacement = ((opword & 65535) ^ 32768) - 32768
+        effective = (base + displacement) & ((1 << 64) - 1)
+        va = effective & MASK
+        if effective != signed_va(va):
+            raise ValueError(f"Noncanonical xD pointer {effective:#x} at {pc:#x}")
+        pa = physical(va)
+        # Left/right merge instructions reference the containing word or doubleword.
+        if op in (0x1A, 0x1B, 0x22, 0x26, 0x2A, 0x2C, 0x2D, 0x2E):
+            pa &= -width
+        elif pa % width:
+            raise ValueError(f"Misaligned xD access to {va:#x}/{width} at {pc:#x}")
+        write = 0x28 <= op <= 0x2E or op >= 0x38
+        flash = 0x1F800000 <= pa < 0x1F800000 + END and width == 2
+        if not (contains(self._ram, pa, width) or flash
+                or (not write and contains(self._code, pa, width))):
+            raise ValueError(f"Undeclared xD access to {va:#x}/{width} at {pc:#x}")
+        self.audit["stores" if write else "loads"] += 1
 
     def stop(self, cpu, pc, size, user):
         self.step = pc & MASK

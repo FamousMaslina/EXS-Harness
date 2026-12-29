@@ -12,13 +12,15 @@ def number(value):
     return int(value, 0)
 
 
-def image_options(parser, *, custom=False, stock=False):
+def image_options(parser, *, custom=False, stock=False, z2=False):
     if custom:
         parser.set_defaults(region="custom")
     else:
         choices = list(PROFILES) + ["c720uz", "f810"] + ([] if stock else ["custom"])
+        if z2:
+            choices.append("z2")
         parser.add_argument("--camera", "--region", dest="region", required=True, choices=choices)
-    parser.add_argument("--firmware", type=Path, required=custom, help="Local custom image or original F810 SU525.bin")
+    parser.add_argument("--firmware", type=Path, required=custom, help="Local custom image or original F810 SU525.bin or Z2 application BIN")
     parser.add_argument("--base", type=number, help="Application VA (default raw 0, update 0x10000)")
     parser.add_argument("--format", choices=("auto", "raw", "update"), default="auto")
     parser.add_argument("--skip", type=number, default=0, help="Bytes to omit from raw file")
@@ -32,7 +34,7 @@ def add_commands(sub):
             ("run", "Run one routine with explicit memory and register arguments"),
             ("routines", "Run the selected stock camera controls")):
         parser = sub.add_parser(name, help=description, description=description)
-        image_options(parser, custom=name == "custom", stock=name == "routines")
+        image_options(parser, custom=name == "custom", stock=name == "routines", z2=name in ("info", "routines"))
         if name not in ("run", "custom"):
             continue
         parser.add_argument("--entry", type=number, required=name == "run")
@@ -51,7 +53,11 @@ def profiles():
     from . import f810
     return {key: {**asdict(profile), "filename": stock_path(key).relative_to(ROOT).as_posix(),
                   "present": stock_path(key).is_file()}
-            for key, profile in PROFILES.items()} | {"f810": f810.profile(), "c720uz": profile(), "custom": {"camera": "Custom SPARC32 big-endian",
+            for key, profile in PROFILES.items()} | {
+                "z2": {"camera": "Konica Minolta DiMAGE Z2", "model": "SX745", "cpu": "ARM LE",
+                       "filename": "DIMAGE-Z2/Z2V102.EXE", "commands": ["info", "routines"],
+                       "present": (ROOT / "DIMAGE-Z2/Z2V102.EXE").is_file()},
+                "f810": f810.profile(), "c720uz": profile(), "custom": {"camera": "Custom SPARC32 big-endian",
                                                                "formats": ["raw", "update"]}}
 
 

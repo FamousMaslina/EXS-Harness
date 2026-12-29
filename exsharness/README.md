@@ -1,4 +1,6 @@
-# EXS-Harness V1.8
+# EXS-Harness V1.9
+
+[Konica Minolta DiMAGE Z2](Z2.md) adds an ARM little-endian profile with checked application inputs and bounded routines.
 
 [Release notes](../CHANGELOG.md) · [Offline tests and CPU safeguards](FIXTURES.md)
 
@@ -12,7 +14,7 @@ preserves A, B and C. Earlier versions rotated these registers on both paths,
 which could hide errors in capture dispatch and display code. Recheck traces
 that use these registers after a taken jump.
 
-**Supported cameras** include Fujifilm FinePix F810, Nikon COOLPIX 2500, Nikon COOLPIX 4500,
+**Supported cameras** include Konica Minolta DiMAGE Z2, Fujifilm FinePix F810, Nikon COOLPIX 2500, Nikon COOLPIX 4500,
 Olympus CAMEDIA C-2 / D-230 and Olympus CAMEDIA C-720 Ultra Zoom.
 
 **C-720 Ultra Zoom support is experimental.** The ST20-C1 interpreter runs

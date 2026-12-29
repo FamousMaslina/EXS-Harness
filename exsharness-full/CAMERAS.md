@@ -1,5 +1,7 @@
 # Camera profiles and custom firmware
 
+[Konica Minolta DiMAGE Z2](Z2.md) adds an ARM little-endian profile with checked application inputs and bounded routines.
+
 For `--camera f810`, see the [FinePix F810 MIPS guide](F810.md).
 
 For `--camera c720uz`, use the separate [ST20-C1 guide](C720UZ.md).
@@ -8,7 +10,7 @@ older profiles.
 
 ## SPARC profiles
 
-EXS-Harness runs 32-bit big-endian SPARC routines offline. Standard V1.8 and Full V3.8 share the same image checks and CPU runner. Full adds hardware models. Start from the repository root with Python 3.11 or newer and install the requirements for the edition you are using. Use `python -B` to keep caches out of the source tree. The examples below use Full. For the shared commands, substitute `exsharness/exs_cli.py` for `exsharness-full/exs_cli.py` to use Standard.
+EXS-Harness runs 32-bit big-endian SPARC routines offline. Standard V1.9 and Full V3.9 share the same image checks and CPU runner. Full adds hardware models. Start from the repository root with Python 3.11 or newer and install the requirements for the edition you are using. Use `python -B` to keep caches out of the source tree. The examples below use Full. For the shared commands, substitute `exsharness/exs_cli.py` for `exsharness-full/exs_cli.py` to use Standard.
 
 ## Choose a camera
 
@@ -59,7 +61,7 @@ The first command only inspects the image. For the other commands, substitute th
 
 The processor model is Unicorn's Fujitsu MB86904. Real C-2 and COOLPIX hardware uses MB86833 and MB86838 respectively. Privileged ASIs, SPARClite division instructions, deep register windows, interrupts, DMA timing and complete power-on remain limited. Custom firmware never silently inherits a built-in board.
 
-## Full V3.8 hardware and screens
+## Full V3.9 hardware and screens
 
 ```sh
 python -B exsharness-full/exs_cli.py board --camera e2500 --row 5
