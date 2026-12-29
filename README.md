@@ -12,6 +12,10 @@ The **Konica Minolta DiMAGE Z2** is our first ARM camera. Both editions follow t
 > **Coming soon to mainline [EXSpark](https://github.com/FamousMaslina/EXSpark) — DiMAGE Z2.** An experimental V0.1 build produced four Eco+RAW pairs on a real Z2. All four decoded successfully.
 >
 > **And the FinePix F810?** Its place in EXSpark is still up for debate. 🙂
+>
+> Work on a compatible firmware update format is ongoing. **ISO 800 at full native resolution and in RAW** has already shown promising results in firmware emulation, supported by circuit-level analysis.*
+>
+> *Physical capture and image quality remain unverified.*
 
 [Try the Z2 profile](#try-the-z2-profile) · [Z2 experiments](exsharness-full/Z2.md) · [F810 guide](exsharness-full/F810.md) · [Full changelog](CHANGELOG.md)
 
