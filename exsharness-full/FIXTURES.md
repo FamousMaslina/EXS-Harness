@@ -62,3 +62,14 @@ The original pinned 1.030 backup and archived traces must be present.
   Discard faulted machines. No memory write hooks or virtual translation.
   Keep large xD jobs isolated. The audit checks declared page spans, code
   extents and command widths. It cannot infer individual RAM ownership.
+
+## Patch checks
+
+Both launchers check output paths against both editions under the installation
+and input workspace. See [Z2 controls](Z2.md) for ARM and media coverage.
+
+F8 and F9 exercise SU-525 RAW setup and recognition with a simulated file.
+T10 through T12 cover low gain, B7 event handling, preview and settings.
+Supply the exact revised B7 USER file at `fw/c720uz/b7/E0031030.bin`
+alongside the original 1.030 inputs. Three metadata tests remain expected
+failures pending initialization of the stock exposure converters.

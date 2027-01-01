@@ -1,4 +1,4 @@
-# Full V3.9 hardware coverage
+# Full V3.9.1 hardware coverage
 
 [Konica Minolta DiMAGE Z2](Z2.md) adds an ARM little-endian profile with checked application inputs and bounded routines.
 
@@ -92,7 +92,7 @@ NativeBlocks intercepts only the two listed helpers at checked call sites and re
 
 ## GUI rendering
 
-The `gui` command starts at the update notice with state 2. A V3.9 run initializes RAM from the zero/copy records, uses strict memory access checks and compares all framebuffer bytes to the reference digest in `c2re/gui.py`. The original reference buffers were independently composed from glyph data and positions. The two Olympus builds give the same framebuffer. The C-2 stores 460 by 240 slots, five three-bit indices per halfword, with a 184-byte stride. Nikon stores 384 by 240 slots, eight four-bit indices per word, with a 192-byte stride. Both are software layouts.
+The `gui` command starts at the update notice with state 2. A V3.9.1 run initializes RAM from the zero/copy records, uses strict memory access checks and compares all framebuffer bytes to the reference digest in `c2re/gui.py`. The original reference buffers were independently composed from glyph data and positions. The two Olympus builds give the same framebuffer. The C-2 stores 460 by 240 slots, five three-bit indices per halfword, with a 184-byte stride. Nikon stores 384 by 240 slots, eight four-bit indices per word, with a 192-byte stride. Both are software layouts.
 
 | Image | UI entry | RAM records | Helpers returning zero |
 |---|---|---|---|

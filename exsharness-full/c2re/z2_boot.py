@@ -39,7 +39,7 @@ def replay():
             cpu.reg_write(R + i, args[i] if i < len(args) else 0)
         cpu.reg_write(SP, STACK)
         cpu.reg_write(LR, STOP)
-        cpu.emu_start(start, end, timeout=3000000, count=budget)
+        z2.run_arm(cpu, start, end, timeout=3000000, count=budget)
         assert cpu.reg_read(PC) == end and cpu.reg_read(SP) == STACK - delta, (
             hex(start),
             hex(cpu.reg_read(PC)),
@@ -80,7 +80,7 @@ def replay():
 
                 cpu.hook_add(u.UC_HOOK_MEM_READ | u.UC_HOOK_MEM_WRITE, trace)
                 expected = 0x1068 if x == ff or y == ff or not port & 4 else 0x10000
-                cpu.emu_start(0, expected, count=250, timeout=250000)
+                z2.run_arm(cpu, 0, expected, count=250, timeout=250000)
                 assert cpu.reg_read(PC) == expected and cpu.reg_read(SP) == RESET_SP
                 assert reads == [0xF0033008, 0x10000] + ([] if x == ff else [0x10004])
                 assert writes[-2:] == [(0xF0033000, 0xDF), (0xF0033000, 0xDB)]
@@ -127,7 +127,7 @@ def replay():
             run(cpu, 0xAC10, 0xAC40)
             cpu.reg_write(SP, STACK)
             target = 0xB794 if event == 0x14 else 0xAC54
-            cpu.emu_start(0xAC44, target, count=40, timeout=250000)
+            z2.run_arm(cpu, 0xAC44, target, count=40, timeout=250000)
             assert cpu.reg_read(PC) == target and cpu.reg_read(SP) == STACK - (
                 4 if event == 0x14 else 0
             )
@@ -250,22 +250,22 @@ def replay():
         put(0x1FD3D50, 1, 1)  # invalidate root listing so 0x44b60 rereads the root
         cpu.reg_write(LR, 0x1603C4)
         cpu.reg_write(R, 0)
-        cpu.emu_start(0x1990CC, 0x1603C4, timeout=1000000, count=400000)
+        z2.run_arm(cpu, 0x1990CC, 0x1603C4, timeout=1000000, count=400000)
         assert (
             cpu.reg_read(PC) == 0x1603C4 and cpu.reg_read(SP) == m.STACK and cpu.reg_read(R) == 1
         ), (hex(cpu.reg_read(PC)), hex(cpu.reg_read(R)), card.opens, card.reads)
         assert bytes(cpu.mem_read(0x1FD0650, 4)) == bytes((0, 0, 0, m.ROOTDIR))
         cpu.reg_write(R, 0)
-        cpu.emu_start(0x198E78, 0x1990A0, timeout=5000000, count=16000000)
+        z2.run_arm(cpu, 0x198E78, 0x1990A0, timeout=5000000, count=16000000)
         assert cpu.reg_read(PC) == 0x1990A0 and cpu.reg_read(SP) == m.STACK - 52
         assert card.opens == [("FIRMWAREBIN", 0)] * 2 and card.writes == 0
         fields = struct.unpack("<III", cpu.mem_read(0x1020F800, 12))
         assert fields == (len(stock) - 96, 0x10000, 0x1020F86C)
         assert bytes(cpu.mem_read(0x1020F80C, len(stock))) == stock
         # Skip peripheral calls. Stop on entry, then test only the isolated exit.
-        cpu.emu_start(0x1990AC, 0x11FBC820, count=20, timeout=250000)
+        z2.run_arm(cpu, 0x1990AC, 0x11FBC820, count=20, timeout=250000)
         assert cpu.reg_read(PC) == 0x11FBC820 and cpu.reg_read(SP) == m.STACK - 64
-        cpu.emu_start(0x11FBC000 + 0x1F2D6C - 0x1F248C, 0x10000, count=40, timeout=250000)
+        z2.run_arm(cpu, 0x11FBC000 + 0x1F2D6C - 0x1F248C, 0x10000, count=40, timeout=250000)
         assert cpu.reg_read(PC) == 0x10000 and cpu.reg_read(SP) == m.STACK - 72
         return dict(
             opens=card.opens,

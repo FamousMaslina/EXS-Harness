@@ -1,20 +1,20 @@
 {
-  "date": "2026-12-29",
+  "date": "2027-01-01",
   "source": {
     "standard": {
-      "version": "1.9",
-      "development_manifest_sha256": "274638c971694ec94c91bd99bf894ac4b98b8f3e8823192ac4d3372eca784e9e",
-      "public_manifest_sha256": "ce06e3c9ea808e400aadf780c8d85219a06e02337cac6b1b19ead7f127690037"
+      "version": "1.9.1",
+      "development_manifest_sha256": "7fac14bbd211118d8b425e794be771cde2d1bb986f93ab75a6330b61ef69abdb",
+      "public_manifest_sha256": "af7738a3f62b2669754b1de08ba15d71991a6056be33c38a6b8302d28b06b7b2"
     },
     "full": {
-      "version": "3.9",
-      "development_manifest_sha256": "1a3fb747802bcede2cfd89c3f1963810307072a297c0f1139efa0eff5a2e9e7c",
-      "public_manifest_sha256": "48db1d6724bcec6efe682f1df0366e66d51b235e87acf130d0664d3a9aece1fd"
+      "version": "3.9.1",
+      "development_manifest_sha256": "5896b62acc04147229267bfd44ee2fbb9a1385f5e833916c05c4b57e630fddb0",
+      "public_manifest_sha256": "1d19ab91f600219ff41101ad1f0130a7da9589ac98456b70c2be54af1d34f454"
     }
   },
   "tests": {
-    "standard": 120,
-    "full": 186
+    "standard": 123,
+    "full": 190
   },
   "stock": {
     "global": {
@@ -96,8 +96,8 @@
     "full": 1
   },
   "development_opt_in_passes": {
-    "standard": 22,
-    "full": 112
+    "standard": 26,
+    "full": 141
   },
   "z2": {
     "cpu": "ARM LE",
@@ -107,6 +107,13 @@
     "selectors": 5,
     "simulated_media_cases": 69,
     "reset_cases": 14,
-    "physical_recovery": false
+    "physical_recovery": false,
+    "drive": 11,
+    "additional_applications": 4,
+    "battery_replies": 256
+  },
+  "development_opt_in_expected_failures": {
+    "standard": 1,
+    "full": 4
   }
 }

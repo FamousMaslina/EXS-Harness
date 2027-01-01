@@ -131,6 +131,16 @@ class Exposure:
         """Synthetic M exposure. Host acknowledges 0x300 before the 0x301 builder."""
         return self._trial(sv, zoom, av, tv, None)
 
+    def low_gain(self, sv):
+        """Native 1.030 conversion and packing, with B4 label and B7 eligibility."""
+        if type(sv) is not int or sv not in (1030, 1113):
+            raise ValueError("Expected the B4 ISO 64 or 80 Sv command")
+        command = self.trial(sv, av=780)
+        # B4 corrected the stock numeric label at Sv 1030. B7 retires that rank.
+        native = command["display"]
+        return dict(native=native, display=64 if sv == 1030 else native,
+                    packed=command["packed"], gain=command["still"], b7=sv == 1113)
+
     def serial(self, sv, zoom=1, av=768, tv=1536):
         """Run type 7 against the recorded I/O contract, with scripted status reads."""
         import json

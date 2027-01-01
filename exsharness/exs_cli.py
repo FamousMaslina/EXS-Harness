@@ -37,6 +37,15 @@ def path_identity(path):
     return path
 
 
+def protected_output(out, *extra):
+    """Check a resolved destination against both the installation and the input workspace."""
+    target = path_identity(out)
+    roots = {HARNESS, *extra}
+    for base in (HARNESS.parent, ROOT):
+        roots.update((base / "exsharness", base / "exsharness-full"))
+    return any(target.is_relative_to(path_identity(root.resolve())) for root in roots)
+
+
 def source_hashes():
     paths = [Path(__file__).resolve(), HARNESS / "VERSION", HARNESS / "ghidra/C2ReExport.java"]
     paths += [p for p in (ROOT / "scripts/re_tools.py", ROOT / "scripts/c2re/__init__.py",
@@ -341,7 +350,7 @@ def main(argv=None):
         parser.error("Do not use -O: existing research scripts use assertions")
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     out = (args.out or ROOT / "tmp/re-tools/runs" / f"{stamp}-{args.command}-{uuid4().hex[:8]}").resolve()
-    if any(path_identity(out).is_relative_to(path_identity(p)) for p in (HARNESS, ROOT / "exsharness-full")):
+    if protected_output(out):
         parser.error("Choose an output directory outside the frozen harness")
     out.mkdir(parents=True, exist_ok=False)
     report = {"schema": 1, "harness": {"name": "EXS-Harness", "version": VERSION, "path": str(HARNESS)},

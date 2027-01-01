@@ -227,3 +227,87 @@ def run():
         "Native startup, preflight and menu handlers. Synthetic files and display services, programming forbidden."
     )
     return report
+
+
+def _identity(im, digits):
+    from .f810 import CONFIG
+
+    state = bytearray(im.read(0x80262830, 0x300))
+    state[0x11b:0x122] = b"Y-" + digits.ljust(5, b"^")
+    state[0x1bc:0x1bf] = b"\x01\x52\x00"  # hypothetical EVR matching both reported screens
+    result = execute(im, 0x80139cf4,
+                     ram=[(CONFIG, 0x300), (0x802d3000, 4096), (0x802f5090, 64)],
+                     data=[(CONFIG, bytes(state)), (0x802d34a8, U32(0x802f5090))],
+                     reads=[(0x802f5090, 6)], stops=(0x80139ec8,))
+    ident = bytes.fromhex(result["readback"][0])
+    assert ident == b"\x01\x52" + digits[:4].zfill(4), ident
+    return bytes(state), ident
+
+
+def recognition(im):
+    """Fixed EXP1 recognition matrix. Simulated EVR, adapter, file and display only."""
+    from .f810 import CONFIG, validate
+
+    validate(im.data)
+    first, second = PROBE, PROBE.replace(b"0741", b"0742")
+    special = b"\xff" * 4
+    dummy = first[:4] + special + first[8:]
+    # The reviewed empty file advertises one byte. No accepted body exists here.
+    assert len(dummy) == 132 and sha(dummy) == (
+        "7b6c05a2adadefc3aea274bf927088f9bffc60793a8799f0d32dde142d4db1b7"
+    )
+    records = []
+
+    def trial(name, data=dummy, gate=0x608, digits=b"9384", *, ac=True, error=None):
+        state, ident = _identity(im, digits)
+        m = Probe(im, data)
+        m.put(CONFIG, state)
+        m.put(0x802f5090, ident)
+        m.start(adapter=ac)
+        assert m.trace == [["open", r"A:\FPUPDATE.DAT"], ["read", 0, 132, 132], ["close"]]
+        assert m.get(0xa05cf400, 132) == data[:132]
+        assert m.get(META, 132) == (U32(3) + bytes(128) if data[0] == 3 else data[:132])
+        assert m.render(0x601)["versions"] == [":VER. 1.00"]
+        column = m.send(3)
+        status = m.word(UI + 96)
+        assert m.events[-2] == ["ui", hex(gate)], (name, m.events, status)
+        assert column == (3 if gate == 0x608 else 8)
+        assert not m.seen and not m.queue
+        m.verify_untouched()
+        screen = m.render(gate)
+        if gate == 0x608:
+            assert screen["resources"] == [1, 3, 9, 10, 11, 13]
+            assert screen["versions"] == [":VER. 1.00", ":VER. 1.01"]
+            assert screen["highlight"] == list(range(23, 31))
+            if error is None:
+                assert m.send(3) == 8 and m.events[-2] == ["ui", "0x602"]
+                assert not m.seen and not m.queue and len(m.trace) == 3
+            else:
+                assert m.apply() == error
+                assert m.events[-1] == ["notify", "0x102e"]
+                assert m.send(0x102e, 0x1121) == 8 and m.events[-2] == ["ui", "0x607"]
+        m.verify_untouched()
+        assert not m.queue
+        records.append(dict(name=name, derived=ident[2:].decode(), ac=ac, sha256=sha(data),
+                            header_status=status, gate=hex(gate), screen=screen,
+                            result=m.events[-2], payload_error=error, files=m.trace,
+                            reads=m.nor.array_reads, erased=m.nor.erases, programs=dict(m.nor.program)))
+        return status
+
+    for digits in [b"741", b"742", b"743", b"9384", b"0000", b"9999"]:
+        trial("special slot", digits=digits)
+    for data, tag in [(first, b"741"), (second, b"742")]:
+        trial("exact", data, digits=tag)
+        assert trial("unmatched", data, 0x606) == 0
+    trial("three FF", dummy[:7]+b"\0"+dummy[8:], 0x606)
+    trial("second slot FF", first[:8]+special+first[12:], 0x606)
+    trial("last exact slot", first[:4]+b"0741"*15+b"9384"+first[68:])
+    trial("zero terminator", first[:12]+b"9384"+first[16:], 0x606)
+    trial("battery", gate=0x604, ac=False)
+    assert trial("type 3", U32(3)+dummy[4:], 0x606) == 10
+    trial("type 1", U32(1)+dummy[4:])
+    trial("same", dummy[:72]+U32(0)+dummy[76:], 0x605)
+    trial("absent", error=3)
+    for x in (0, 0x58, 255):
+        trial("padded", dummy + bytes([x]), error=5)
+    return records

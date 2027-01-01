@@ -35,3 +35,8 @@ The original controls set remains at 13. F1 covers f810_extra.automation, payloa
 ## Additional checks in this release
 
 Extended Windows drive and UNC paths share output protection. The disassembler rechecks both copies after decoding. A late readiness observation fails the startup budget. See [Z2 commands](Z2.md) for the new ARM controls.
+
+## Patch checks
+
+Both launchers check output paths against both editions under the installation
+and input workspace. See [Z2 controls](Z2.md) for ARM and media coverage.

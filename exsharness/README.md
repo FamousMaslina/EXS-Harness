@@ -1,4 +1,4 @@
-# EXS-Harness V1.9
+# EXS-Harness V1.9.1
 
 [Konica Minolta DiMAGE Z2](Z2.md) adds an ARM little-endian profile with checked application inputs and bounded routines.
 

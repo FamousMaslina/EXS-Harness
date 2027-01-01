@@ -158,59 +158,68 @@ class Media:
             assert size <= len(result) and len(result) - size < self.spc * 512
             return bytes(result[:size])
 
+    # GUI replays can instead carry requests down to the single-sector block layer.
+    transfer_sites = (0x3CD64, 0x3CE14)
+
+    def transfer(self, cpu, pc, size, user):
+        """Drive 11 reached the block interface. Bit 3 signals an injected I/O error."""
+        lba, p, n = (cpu.reg_read(R0 + i) for i in range(3))
+        if not (1 <= n <= 128 and 0 < lba <= self.sectors - n):
+            raise ValueError("Invalid sector range")
+        permission = u.UC_PROT_WRITE if pc == 0x3CD64 else u.UC_PROT_READ
+        if not any(lo <= p and p + n * 512 <= hi + 1 and perm & permission
+                   for lo, hi, perm in cpu.mem_regions()):
+            raise ValueError("Sector buffer outside the permitted guest span")
+        if pc == 0x3CD64:
+            self.reads += n
+            block = b"".join(self.get(lba + i) for i in range(n))
+            if (
+                self.case == "corrupt read"
+                and self.new_blocks >= 4096
+                and lba > FIRST + 1000
+                and not self.hit
+            ):
+                block = bytes([block[0] ^ 1]) + block[1:]
+                self.hit = True
+            if self.case == "root error" and lba == ROOTDIR:
+                self.hit = True
+                return self.respond(cpu, 8)
+            if self.case == "read error" and self.new_blocks >= 4096 and lba > FIRST + 1000:
+                self.hit = True
+                return self.respond(cpu, 8)
+            cpu.mem_write(p, block)
+        else:
+            if self.case == "factory":
+                raise ValueError("Read-only factory volume")
+            assert not any(i in self.protected for i in range(lba, lba + n))
+            assert FAT <= lba and lba + n <= ROOTDIR or lba == FIRST or lba >= FIRST + self.spc
+            self.writes += n
+            if lba > FIRST:
+                if self.case == "receipt error" and self.new_blocks >= 4096:
+                    self.hit = True
+                    return self.respond(cpu, 8)
+                if self.case == "write error" and self.new_blocks >= 512 and not self.hit:
+                    self.hit = True
+                    return self.respond(cpu, 8)
+                self.new_blocks += n
+                if self.case == "silent drop" and self.new_blocks == 512:
+                    self.hit = True
+                    return self.respond(cpu, 0)
+            if self.case == "close error" and lba == FIRST and self.new_blocks == 4096:
+                self.hit = True
+                return self.respond(cpu, 8)
+            for i in range(n):
+                self.blocks[lba + i] = bytes(cpu.mem_read(p + 512 * i, 512))
+        self.respond(cpu, 0)
+
     def hook(self, cpu, pc, size, user):
         args = [cpu.reg_read(R0 + i) for i in range(4)]
         x, lba, p, n = args
         ret = 0
         if pc in (0x37730, 0x3781C):
-            assert x == 1 and 0 < n <= 128 and 0 < lba <= self.sectors - n, (hex(pc), args)
-            if pc == 0x37730:
-                self.reads += n
-                block = b"".join(self.get(lba + i) for i in range(n))
-                if (
-                    self.case == "corrupt read"
-                    and self.new_blocks >= 4096
-                    and lba > FIRST + 1000
-                    and not self.hit
-                ):
-                    block = bytes([block[0] ^ 1]) + block[1:]
-                    self.hit = True
-                if self.case == "root error" and lba == ROOTDIR:
-                    self.hit = True
-                    return self.respond(cpu, 0)
-                if self.case == "read error" and self.new_blocks >= 4096 and lba > FIRST + 1000:
-                    self.hit = True
-                    return self.respond(cpu, 0)
-                if not any(
-                    lo <= p and p + len(block) <= hi + 1 and perm & u.UC_PROT_WRITE
-                    for lo, hi, perm in cpu.mem_regions()
-                ):
-                    raise ValueError("Sector destination is outside writable RAM")
-                cpu.mem_write(p, block)
-            else:
-                if self.case == "factory":
-                    raise ValueError("Read-only factory volume")
-                assert not any(i in self.protected for i in range(lba, lba + n))
-                assert FAT <= lba and lba + n <= ROOTDIR or lba == FIRST or lba >= FIRST + self.spc
-                self.writes += n
-                if lba > FIRST:
-                    if self.case == "receipt error" and self.new_blocks >= 4096:
-                        self.hit = True
-                        return self.respond(cpu, 0)
-                    if self.case == "write error" and self.new_blocks >= 512 and not self.hit:
-                        self.hit = True
-                        return self.respond(cpu, 0)
-                    self.new_blocks += n
-                    if self.case == "silent drop" and self.new_blocks == 512:
-                        self.hit = True
-                        return self.respond(cpu, 1)
-                if self.case == "close error" and lba == FIRST and self.new_blocks == 4096:
-                    self.hit = True
-                    return self.respond(cpu, 0)
-                for i in range(n):
-                    self.blocks[lba + i] = bytes(cpu.mem_read(p + 512 * i, 512))
-            ret = 1
-        elif pc == 0x17706C:
+            # Leave drive selection, lock state and error translation to SX745.
+            return
+        if pc == 0x17706C:
             msg = bytes(cpu.mem_read(x, 32)).split(b"\0")[0].decode()
             self.display.append(msg)
         elif pc == 0x41798:
@@ -249,7 +258,7 @@ class Media:
 
         for k, v in enumerate([0x11F70000, 0x11F70200, 0x11F70400, 0x11F70600, 0x11F70800]):
             put(0x1FC04B4 + k * 4, v)
-        for k, v in enumerate([self.sectors, 0, FAT, FAT + LENGTH, ROOTDIR, FIRST, 32, 0, 0, 1]):
+        for k, v in enumerate([self.sectors, 0, FAT, FAT + LENGTH, ROOTDIR, FIRST, 32, 0, 0, 11]):
             put(0x1FC04CC + k * 4, v)
         put(0x1FD15AE, self.spc, 2)
         put(0x1FD15B0, LENGTH, 2)
@@ -273,6 +282,8 @@ class Media:
             0x126960,
         ):
             cpu.hook_add(u.UC_HOOK_CODE, self.hook, begin=pc, end=pc)
+        for pc in self.transfer_sites:
+            cpu.hook_add(u.UC_HOOK_CODE, self.transfer, begin=pc, end=pc)
         cpu.reg_write(SP, STACK)
         return cpu, put
 
@@ -280,7 +291,7 @@ class Media:
         cpu, _ = self.machine(power)
         cpu.reg_write(R0 + 5, mode)
         try:
-            cpu.emu_start(0x160378, 0x1603C4, timeout=12_000_000)
+            z2.run_arm(cpu, 0x160378, 0x1603C4, timeout=12_000_000)
             assert cpu.reg_read(PC) == 0x1603C4 and cpu.reg_read(SP) == STACK
             assert cpu.reg_read(R0 + 5) == mode
             assert self.events == (["stock"] if mode == 2 and power > 5 else [])
@@ -335,7 +346,7 @@ def parser_test(image, accepted, stock):
     c.reg_write(R0, 0)
     c.reg_write(SP, STACK)
     c.reg_write(LR, z2.STOP)
-    c.emu_start(0x198E78, z2.STOP, timeout=4_000_000)
+    z2.run_arm(c, 0x198E78, z2.STOP, timeout=4_000_000)
     if accepted:
         assert c.reg_read(PC) == 0x1990A0 and c.reg_read(SP) == STACK - 52
         assert [b.get(stage - 12 + i) for i in (0, 4, 8)] == [len(image) - 96, 0x10000, stage + 96]
@@ -415,10 +426,10 @@ def native_raw(media, monitor, fail=False):
     put(0x1FC2190, 1)
     put(0x1FC2A5C, 40)
     put(0x1FBED74, monitor, 2)
-    c.emu_start(0x127280, 0x1272EC, timeout=500000)
+    z2.run_arm(c, 0x127280, 0x1272EC, timeout=500000)
     assert c.reg_read(PC) == 0x1272EC and c.reg_read(SP) == STACK
     end = 0xDAD7C if fail else 0x12890C
-    c.emu_start(0x128880, end, timeout=3_000_000)
+    z2.run_arm(c, 0x128880, end, timeout=3_000_000)
     assert c.reg_read(PC) == end
     if fail:
         assert m.hit and c.reg_read(R0) == 0x55 and c.reg_read(LR) == 0xE7C24
@@ -460,7 +471,7 @@ def replay():
         trigger=digest(PHOTO),
         hardware=False,
         unicorn=u.__version__,
-        scope="Synthetic low and high NOR, mounted FAT16 and host sector callbacks. No camera I/O.",
+        scope="Synthetic low and high NOR, mounted FAT16, native drive 11 dispatch and host block transfers. No camera I/O.",
         parser=[parser_test(IMAGE, True, stock), parser_test(corrupt, False, stock)],
         raw=raw_test(IMAGE, stock),
         fat_flags=[],

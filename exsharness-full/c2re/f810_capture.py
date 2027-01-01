@@ -229,6 +229,27 @@ class Trial:
         return result
 
 
+def grant_resource(m, call):
+    # Use the stock resource resolver for client 1. Supply group 0, grant slot 1.
+    slot = call(0x801562BC, 1)["result"]
+    rid = call(0x80156460, 1)["result"]
+    assert (slot, rid) == (0x802D477C, 16)
+    group = call(0x80142090, 0, rid, slot, end=0x80142148)["s0"]
+    assert group == 0x80275CD8
+    m.put(STACK + 32, U32(1))
+    call(0x80142184, end=0x801421C0, saved={16: group, 17: slot, 18: rid, 20: 0})
+    assert m.word(slot + 4) == 0x80275940
+    call(0x8015000C, CMD + 0x88, 0)
+    desc = struct.unpack("<5I", m.get(CMD + 0x88, 20))
+    assert desc == (0xA1CDF400, 0xC08000, 4096, 4096, 3080)
+    m.put(STACK + 32, U32(0))
+    assert call(0x8016F9BC, 0x80156604, 0, CMD, CMD + 0x88, end=0x8016FA48)["result"] == 0x1F07
+    assert call(0x80173EA4, end=0x8017A21C)["result"] == 0x2107
+    assert m.get(LOW, 0x88) == m.get(CMD, 0x88)
+    assert m.get(0x802D9560, 20) == m.get(CMD + 0x88, 20)
+    return desc
+
+
 def collect(im, iso, size, fixed=False, shift=False):
     m = Trial(im)
     if shift:
@@ -254,23 +275,7 @@ def collect(im, iso, size, fixed=False, shift=False):
     assert (s, q) == (size, 1) and (x, y) == {1: (2848, 2136), 2: (2048, 1536)}[size]
     call(0x80149FF4, CMD, MID, MID + 0x84, 0)
     assert (m.word(CMD + 20), m.word(CMD + 24)) == (size, iso)
-    # Use the stock resource resolver for client 1. Supply group 0, grant slot 1.
-    slot = call(0x801562BC, 1)["result"]
-    rid = call(0x80156460, 1)["result"]
-    assert (slot, rid) == (0x802D477C, 16)
-    group = call(0x80142090, 0, rid, slot, end=0x80142148)["s0"]
-    assert group == 0x80275CD8
-    m.put(STACK + 32, U32(1))
-    call(0x80142184, end=0x801421C0, saved={16: group, 17: slot, 18: rid, 20: 0})
-    assert m.word(slot + 4) == 0x80275940
-    call(0x8015000C, CMD + 0x88, 0)
-    desc = struct.unpack("<5I", m.get(CMD + 0x88, 20))
-    assert desc == (0xA1CDF400, 0xC08000, 4096, 4096, 3080)
-    m.put(STACK + 32, U32(0))
-    assert call(0x8016F9BC, 0x80156604, 0, CMD, CMD + 0x88, end=0x8016FA48)["result"] == 0x1F07
-    assert call(0x80173EA4, end=0x8017A21C)["result"] == 0x2107
-    assert m.get(LOW, 0x88) == m.get(CMD, 0x88)
-    assert m.get(0x802D9560, 20) == m.get(CMD + 0x88, 20)
+    desc = grant_resource(m, call)
     # The AE task was not executed. Try both a mapped context and identical
     # context across ISO settings. Keep exposure corrections at zero.
     gain = 5 if fixed else call(0x80189D80, iso)["result"]

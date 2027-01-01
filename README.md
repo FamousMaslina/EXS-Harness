@@ -2,15 +2,13 @@
 
 **Run digital camera firmware offline, one routine at a time.** Trace a button press, read a CompactFlash sector or watch a camera draw its own menus. EXS-Harness supports six cameras across ARM, SPARC, ST20-C1 and MIPS.
 
-[**Download Standard 1.9 and Full 3.9**](https://github.com/FamousMaslina/EXS-Harness/releases/tag/standard-1.9-full-3.9) · [Quick start](#quick-start) · [Camera profiles](#camera-profiles) · [Examples](#examples) · [Update log](#update-log)
+[**Download Standard 1.9.1 and Full 3.9.1**](https://github.com/FamousMaslina/EXS-Harness/releases/tag/standard-1.9.1-full-3.9.1) · [Quick start](#quick-start) · [Camera profiles](#camera-profiles) · [Examples](#examples) · [Update log](#update-log)
 
-## DiMAGE Z2 brings ARM to EXS-Harness
+## DiMAGE Z2 storage and display
 
-The **Konica Minolta DiMAGE Z2** is our first ARM camera. Both editions follow the original SX745 code from the quality menu to the RAW capture decision. Full adds file operations on a simulated SD card and read-only boot experiments with separately supplied inputs.
+Trace a RAW and JPEG pair through the camera's own drive selector and FAT16 file operations. Full now checks the next file number after a cold scan, renders the menu and exercises the battery decoder with all 256 possible controller replies. Sector data and controller replies are simulated.
 
 > [!IMPORTANT]
-> **Coming soon to mainline [EXSpark](https://github.com/FamousMaslina/EXSpark) — DiMAGE Z2.** An experimental V0.1 build produced four Eco+RAW pairs on a real Z2. All four decoded successfully.
->
 > **And the FinePix F810?** Its place in EXSpark is still up for debate. 🙂
 >
 > Work on a compatible firmware update format is ongoing. **ISO 800 at full native resolution and in RAW** has already shown promising results in firmware emulation, supported by circuit-level analysis.*
@@ -163,6 +161,18 @@ The headless integration verifies the image range and SHA-256, exports C, assemb
 A taken ST20-C1 `CJ` preserves A, B and C. Versions 1.6 and 3.6 rotated them on both paths. Recheck dependent capture and display traces with 1.6.1 / 3.6.1 or later. [Full 3.7 script compatibility](CHANGELOG.md#research-compatibility)
 
 ## Update log
+
+### Standard 1.9.1 and Full 3.9.1
+
+**1 January 2027** · [Release notes](https://github.com/FamousMaslina/EXS-Harness/releases/tag/standard-1.9.1-full-3.9.1) · [Validation](VALIDATION.md)
+
+Both editions protect output paths when the installation and input workspace are separate. The ARM runner clears cached translations before each fragment so a shorter run stops at its requested address. Four more DiMAGE Z2 applications are recognized.
+
+Full follows the native Z2 drive 11 dispatcher and tests paired RAW and JPEG saves, cold directory scans, menus, focus indicators and battery decoding. It also adds Olympus C-720UZ gain, input and preview checks and FinePix F810 RAW setup and recognition tests.
+
+The development runs recorded 479 passes and six expected failures. All 34 compared binary outputs matched. The C-2 single-CPU storage return remains unsupported, two direct ARM tests retain the Unicorn 2.1.4 overrun, and three C-720UZ exposure metadata cases await converter initialization. The ARM workaround passed on both editions.
+
+The source package contains no firmware, card images or camera captures. Some checks require separately supplied inputs. Emulated transfers do not establish hardware behavior.
 
 ### Standard 1.9 and Full 3.9
 

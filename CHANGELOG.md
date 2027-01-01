@@ -1,5 +1,15 @@
 # EXS-Harness update log
 
+## Standard 1.9.1 and Full 3.9.1
+
+Both editions protect output paths when the installation and input workspace are separate. The ARM runner clears cached translations before each fragment so a shorter run stops at its requested address. Four more DiMAGE Z2 applications are recognized.
+
+Full follows the native Z2 drive 11 dispatcher and tests paired RAW and JPEG saves, cold directory scans, menus, focus indicators and battery decoding. It also adds Olympus C-720UZ gain, input and preview checks and FinePix F810 RAW setup and recognition tests.
+
+The development runs recorded 479 passes and six expected failures. All 34 compared binary outputs matched. The C-2 single-CPU storage return remains unsupported, two direct ARM tests retain the Unicorn 2.1.4 overrun, and three C-720UZ exposure metadata cases await converter initialization. The ARM workaround passed on both editions.
+
+The source package contains no firmware, card images or camera captures. Some checks require separately supplied inputs. Emulated transfers do not establish hardware behavior.
+
 ## Standard 1.9 and Full 3.9
 
 **29 December 2026** · [Z2 commands](exsharness-full/Z2.md) · [Test requirements](VALIDATION.md)
